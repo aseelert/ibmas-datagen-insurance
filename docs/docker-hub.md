@@ -7,7 +7,7 @@ built from this repository only (see [Build it yourself](build.md)); the platfor
 
 | Tag | Platforms | What it is |
 |---|---|---|
-| `2.0.1`, `latest` | linux/amd64, linux/arm64 | The current application (Insurance Bublex), built from this repository on `python:3.15-slim` (Debian 13). Used by both platform repositories. |
+| `2.0.1`, `latest` | linux/amd64, linux/arm64 | The current application (Insurance Bublex), built from this repository on `python:3.15-slim` (Debian 13). Reads Flink through CMF (`CMF_URL`) or open source Flink (`FLINK_REST_URL`). Used by both platform repositories. |
 | `2.0.0` | linux/amd64, linux/arm64 | The same application on `python:3.13-slim`. |
 | `CFK-ORA-PG` | linux/amd64, linux/arm64 | Alias of `2.0.0`, kept for deployments that still name it (it was the amd64-only test tag on OpenShift). |
 | `1.2.0`, `1.1.0` | linux/amd64, linux/arm64 | The previous application from September 2026 (other variables, Oracle Instant Client inside). Do not use them with this documentation. |

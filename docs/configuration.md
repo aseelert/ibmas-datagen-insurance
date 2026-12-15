@@ -4,7 +4,7 @@ Every setting is an environment variable. `.env.example` lists them with a comme
 
 ## The variables
 
-`KAFKA_*`, `KAFKA_SCHEMA_REGISTRY_URL`, `POSTGRES_*` (+ `POSTGRES_ADMIN_*` for init), `ORACLE_*`, `CONNECT_URL`, `CMF_URL`,
+`KAFKA_*`, `KAFKA_SCHEMA_REGISTRY_URL`, `POSTGRES_*` (+ `POSTGRES_ADMIN_*` for init), `ORACLE_*`, `CONNECT_URL`, `CMF_URL` or `FLINK_REST_URL`,
 the switches `POSTGRES_ENABLED`, `KAFKA_ENABLED`, `ORACLE_ENABLED` (default false) and `SCHEMA_REGISTRY_ENABLED`, `CONNECT_ENABLED`, `FLINK_ENABLED` (default true),
 `CMF_ENVIRONMENT`, `OPENSHIFT_CONSOLE_URL` (optional, makes the pod name in the top bar a link to the console), topic names (`CDC_*`; `CURATED_*`, `GOVERNANCE_TOPIC` and `AGGREGATE_TOPIC` keep their old names and point to silver customers/policies, silver violations and gold customer_kpis; `GOLD_SEGMENT_TOPIC`, `GOLD_MINUTE_TOPIC`), `STREAM_*`, `REALISTIC_DATA`, `MCP_WRITE`.
 Empty values count as unset.
@@ -18,13 +18,30 @@ Empty values count as unset.
 | --- | --- | --- |
 | PostgreSQL, Kafka, Oracle | targets, the generator writes here | each one only if you send to it |
 | Schema Registry | holds the Avro schemas | for Avro; `KAFKA_MESSAGE_FORMAT=auto` (default) sends Avro when `KAFKA_SCHEMA_REGISTRY_URL` is set and the registry is switched on, and JSON otherwise. A send into a topic that holds the other format is refused (UI: "Send anyway") |
-| Kafka Connect (`CONNECT_URL`), Flink via CMF (`CMF_URL`) | never written to | only read by "Validate pipeline" |
+| Kafka Connect (`CONNECT_URL`), Flink via CMF (`CMF_URL`) or open source Flink (`FLINK_REST_URL`) | never written to | only read by "Validate pipeline" and the Connections page |
 
 Schema Registry, Kafka Connect and Flink can be switched off without removing their address: `SCHEMA_REGISTRY_ENABLED`, `CONNECT_ENABLED`,
 `FLINK_ENABLED` (all true by default). They also count as off while what they build on is off: Schema Registry and Flink while Kafka is
 off, Kafka Connect (Debezium) while Kafka or PostgreSQL is off. A service that is off is not checked and not validated; its probe
 answers with the state `disabled`. With the registry off and the format `auto`, messages are JSON. While `KAFKA_MESSAGE_FORMAT=avro`
 the registry cannot be switched off (the page and `PUT /api/connections` refuse it with 422).
+
+## Flink: Confluent Manager for Flink or open source Flink
+
+The generator never sends SQL to Flink. It only reads what runs, to show it on the Connections page and to check it in
+"Validate pipeline". Set the address that matches your Flink:
+
+| Your Flink | Set | The generator reads | Example |
+|---|---|---|---|
+| Confluent Platform with CMF (the OpenShift demo) | `CMF_URL`, `CMF_ENVIRONMENT` | the statements of the environment and their phase (RUNNING, COMPLETED, FAILED, ...) | `CMF_URL=http://cmf-service.confluent.svc.cluster.local:80` |
+| Open source Flink (the Docker demo) | `FLINK_REST_URL` | the jobs of the JobManager and their state; a job that ended counts as not running | `FLINK_REST_URL=http://flink-jobmanager:8081` |
+
+* Only statements or jobs whose name starts with `FLINK_STATEMENT_PREFIX` (default `insurance-`) count. On Docker the SQL
+  client submits all INSERTs as one job, `insurance-pipeline`, which then stands for every statement.
+* When both are set, `CMF_URL` is used.
+* A JobManager host name that does not resolve (the Flink containers are not started) shows Flink as *not in this setup*,
+  not as broken; the silver and gold checks are then skipped too.
+* `FLINK_ENABLED=false` switches the Flink checks off. Flink also counts as off while Kafka is off.
 
 ## Connections page: environment first, changeable in the UI
 
@@ -45,7 +62,7 @@ For PostgreSQL the page can create what is missing (database, schema, tables, gr
 Every card also lists what is there right now, read only: the two tables with their row counts, the publication and the
 replication slot (PostgreSQL); the topics of the pipeline with partitions and replication factor (Kafka); the subjects with their
 latest version (Schema Registry); every connector with its state and running tasks (Kafka Connect); every statement with its phase
-(Flink through CMF). The same list is in `facts.items` of `GET /api/probe`.
+(Flink through CMF), or every job with its state (open source Flink). The same list is in `facts.items` of `GET /api/probe`.
 
 
 ## Apache Kafka, Confluent Platform, Confluent Cloud
@@ -57,7 +74,7 @@ the Guide inside the application.
 | | Apache Kafka | Confluent Platform | Confluent Cloud |
 | --- | --- | --- | --- |
 | Kafka Connect | shown when you run a Connect cluster and set its REST URL | shown (connectors, tasks, states) | not shown: managed connectors are only reachable through the Cloud API with a Cloud API key |
-| Flink SQL | not shown: open source Flink has no statements API | shown through CMF (statements and their phase) | not shown: regional Flink API with its own key, CMF does not exist there |
+| Flink SQL | shown through the JobManager REST API (`FLINK_REST_URL`): jobs and their state | shown through CMF (`CMF_URL`): statements and their phase | not shown: regional Flink API with its own key, CMF does not exist there |
 
 
 ## Realistic data distribution (`REALISTIC_DATA`, default on)

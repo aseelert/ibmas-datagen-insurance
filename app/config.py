@@ -108,7 +108,8 @@ class Settings(BaseSettings):
     CONNECT_URL: Optional[str] = None
     CONNECT_ENABLED: bool = True            # off: Debezium is not looked at (also off while Kafka or PostgreSQL is off)
     CONNECTOR_NAME: str = "cfk-connect-insurance-postgres"
-    CMF_URL: Optional[str] = None
+    CMF_URL: Optional[str] = None           # Flink through Confluent Manager for Apache Flink (CFK on OpenShift)
+    FLINK_REST_URL: Optional[str] = None    # or open source Flink: the JobManager REST API (Docker: http://flink-jobmanager:8081)
     FLINK_ENABLED: bool = True              # off: Flink is not looked at (also off while Kafka is off)
     CMF_ENVIRONMENT: str = "insurance-demo"
     FLINK_STATEMENT_PREFIX: str = "insurance-"
@@ -280,7 +281,8 @@ class Settings(BaseSettings):
         pages and the checks. '' when it is in use."""
         name, url, key, flag, on = {"registry": ("Schema Registry", self.KAFKA_SCHEMA_REGISTRY_URL, "KAFKA_SCHEMA_REGISTRY_URL", "SCHEMA_REGISTRY_ENABLED", self.SCHEMA_REGISTRY_ENABLED),
                                     "connect": ("Kafka Connect", self.CONNECT_URL, "CONNECT_URL", "CONNECT_ENABLED", self.CONNECT_ENABLED),
-                                    "flink": ("Flink", self.CMF_URL, "CMF_URL", "FLINK_ENABLED", self.FLINK_ENABLED)}[what]
+                                    "flink": ("Flink", self.CMF_URL or self.FLINK_REST_URL, "CMF_URL or FLINK_REST_URL", "FLINK_ENABLED",
+                                              self.FLINK_ENABLED)}[what]
         if not url:
             return f"No {name} address is set ({key})"
         if not on:
@@ -304,6 +306,16 @@ class Settings(BaseSettings):
     @property
     def cmf_url(self) -> Optional[str]:
         return self.CMF_URL if (self.KAFKA_ENABLED and self.FLINK_ENABLED) else None
+
+    @property
+    def flink_rest_url(self) -> Optional[str]:
+        """The open source Flink JobManager, only when no CMF address is set (CMF wins: it is the API of Confluent Platform)."""
+        return self.FLINK_REST_URL if (self.KAFKA_ENABLED and self.FLINK_ENABLED and not self.CMF_URL) else None
+
+    @property
+    def flink_in_use(self) -> bool:
+        """Flink is part of this setup: through CMF (Confluent Platform) or open source Flink (its JobManager REST API)."""
+        return bool(self.cmf_url or self.flink_rest_url)
 
     @property
     def stream_sink_list(self) -> list[str]:

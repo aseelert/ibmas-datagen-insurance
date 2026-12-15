@@ -109,11 +109,14 @@ SERVICES: list[dict[str, Any]] = [
          _f("CONNECT_ENABLED", "Use Kafka Connect", "bool"),
          _f("CONNECT_URL", "REST URL", placeholder="https://connect.confluent.svc.cluster.local:8083", wide=True, max=URL_MAX),
          _f("CONNECTOR_NAME", "Connector name", wide=True)]},
-    {"id": "flink", "label": "Flink SQL (CMF)", "role": "Confluent Manager for Apache Flink. Only read for validation.",
+    {"id": "flink", "label": "Flink SQL", "role": "Confluent Manager for Apache Flink (CMF) or open source Flink. Only read for validation.",
      "enabled_key": "FLINK_ENABLED",
      "fields": [
          _f("FLINK_ENABLED", "Use Flink SQL", "bool"),
-         _f("CMF_URL", "CMF URL", placeholder="http://cmf-service.confluent.svc.cluster.local:80", wide=True, max=URL_MAX),
+         _f("CMF_URL", "CMF URL", help="Confluent Platform (CFK on OpenShift). Wins when both are set.",
+            placeholder="http://cmf-service.confluent.svc.cluster.local:80", wide=True, max=URL_MAX),
+         _f("FLINK_REST_URL", "Flink REST URL", help="Open source Flink, the JobManager (the Docker stack).",
+            placeholder="http://flink-jobmanager:8081", wide=True, max=URL_MAX),
          _f("CMF_ENVIRONMENT", "Environment"),
          _f("FLINK_STATEMENT_PREFIX", "Statement prefix")]},
 ]
@@ -150,7 +153,7 @@ FIELDS: dict[str, dict[str, Any]] = {f["key"]: f for s in SERVICES for f in s["f
 KEYS: list[str] = [k for k in FIELDS if k not in JDBC_KEYS]
 SECRETS: set[str] = {k for k, f in FIELDS.items() if f["secret"]}
 PG_PARTS = ("POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_DB", "POSTGRES_SSLMODE", "POSTGRES_SCHEMA")
-URL_KEYS = ("KAFKA_SCHEMA_REGISTRY_URL", "CONNECT_URL", "CMF_URL")      # may carry credentials: https://user:password@host
+URL_KEYS = ("KAFKA_SCHEMA_REGISTRY_URL", "CONNECT_URL", "CMF_URL", "FLINK_REST_URL")      # may carry credentials: https://user:password@host
 
 
 # ---- where a stored secret may go --------------------------------------------------------------------------------------------

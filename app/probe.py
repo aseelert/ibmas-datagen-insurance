@@ -101,6 +101,54 @@ def flink_statement(sql: str, phase: str) -> tuple[str, str]:
     return "warn", f"{phase.lower()}, not running yet"
 
 
+# Open source Flink has no statements: the SQL client turns the INSERTs into jobs (on Docker one statement set, one job). A job
+# that ends is never good for a streaming pipeline, so a job is judged like a streaming statement; its states are named like those.
+OSS_PHASE = {"FINISHED": "COMPLETED", "CANCELLING": "CANCELED"}
+FLINK_NOT_STARTED = ("Flink is not started: {host} does not resolve. On the Docker stack start it with bin/demo flink "
+                     "(or bin/demo up --profile flink).")
+
+
+def flink_jobs(overview: dict[str, Any], prefix: str) -> list[dict[str, Any]]:
+    """The jobs of /jobs/overview whose name starts with the prefix, the newest per name only: a job that was cancelled and
+    submitted again (bin/demo flink --force) stays in the list as CANCELED and must not count against the new one.
+    Each: name, jid, state, phase (named like a CMF statement), started (ISO time or None), tasks running/total."""
+    newest: dict[str, dict[str, Any]] = {}
+    for j in overview.get("jobs") or []:
+        name = j.get("name") or ""
+        if name.startswith(prefix) and (name not in newest or (j.get("start-time") or 0) > (newest[name].get("start-time") or 0)):
+            newest[name] = j
+    out = []
+    for name, j in sorted(newest.items()):
+        start = j.get("start-time") or 0
+        tasks = j.get("tasks") or {}
+        out.append({"name": name, "jid": j.get("jid"), "state": j.get("state", "?"),
+                    "phase": OSS_PHASE.get(j.get("state", "?"), j.get("state", "?")),
+                    "started": datetime.fromtimestamp(start / 1000, timezone.utc).isoformat() if start > 0 else None,
+                    "running": tasks.get("running", 0), "total": tasks.get("total", 0)})
+    return out
+
+
+def resolves(host: str) -> bool:
+    try:
+        socket.getaddrinfo(host, None)
+        return True
+    except (socket.gaierror, UnicodeError, ValueError):
+        return False
+
+
+def flink_present(cfg: Settings) -> bool:
+    """Flink is part of the running setup: a CMF address, or an open source JobManager whose name resolves (on Docker the Flink
+    containers are an optional profile; while they are not started, their topics are not expected either)."""
+    if cfg.cmf_url:
+        return True
+    if not cfg.flink_rest_url:
+        return False
+    try:
+        return resolves(jdbc.host_port(cfg.flink_rest_url, 8081)[0])
+    except Exception:
+        return True                      # an address that cannot be read is reported by the Flink check itself
+
+
 def _address(p: "Probe", url: str, default_port: int) -> Optional[tuple[str, int]]:
     """Host and port of a URL, or None after reporting an address that cannot be read (a port that is not a number, ...)."""
     try:
@@ -626,6 +674,8 @@ def probe_connect(cfg: Settings, force: bool = False) -> dict[str, Any]:
 
 def probe_flink(cfg: Settings, force: bool = False) -> dict[str, Any]:
     url = (cfg.CMF_URL or "").rstrip("/")
+    if not url and cfg.FLINK_REST_URL:
+        return probe_flink_oss(cfg, force)
     p = Probe("flink", "Flink SQL (CMF)", url)
     if not force:
         if not cfg.FLINK_ENABLED:
@@ -634,7 +684,8 @@ def probe_flink(cfg: Settings, force: bool = False) -> dict[str, Any]:
             return _off(p, "Off because Kafka is switched off: the Flink statements read and write Kafka topics.")
     if not url:
         p.add("config", "off", CLOUD_NOTE["flink"] if cfg.kafka_flavor == "confluent_cloud" else
-              "CMF_URL is not set. Only needed to see and validate the Flink SQL statements.")
+              "Neither CMF_URL (Confluent Manager for Flink) nor FLINK_REST_URL (open source Flink) is set. "
+              "Only needed to see and validate the Flink SQL statements.")
         return p.result("unconfigured")
     p.add("config", "ok", f"URL set, environment {cfg.CMF_ENVIRONMENT}")
     where = _address(p, url, 443 if url.lower().startswith("https://") else 80)
@@ -679,6 +730,73 @@ def probe_flink(cfg: Settings, force: bool = False) -> dict[str, Any]:
         if not items:
             return "warn", f"No statements with prefix {cfg.FLINK_STATEMENT_PREFIX} in {cfg.CMF_ENVIRONMENT}"
         text = f"{len(items)} statement(s): " + ", ".join(f"{n} {ph.lower()}" for ph, n in sorted(phases.items()))
+        if worst["fail"]:
+            return "fail", text + f". {worst['fail']} of them do not process data."
+        return ("warn" if worst["warn"] else "ok"), text
+
+    p.timed("ready", ready)
+    return p.result()
+
+
+def probe_flink_oss(cfg: Settings, force: bool = False) -> dict[str, Any]:
+    """Open source Flink (the Docker stack): the JobManager REST API, /overview for the cluster and /jobs/overview for the jobs."""
+    url = (cfg.FLINK_REST_URL or "").rstrip("/")
+    p = Probe("flink", "Flink SQL (Apache Flink)", url)
+    if not force:
+        if not cfg.FLINK_ENABLED:
+            return _disabled(p, "FLINK_ENABLED")
+        if not cfg.KAFKA_ENABLED:
+            return _off(p, "Off because Kafka is switched off: the Flink jobs read and write Kafka topics.")
+    if not url.lower().startswith(("http://", "https://")):
+        p.add("config", "fail", f"FLINK_REST_URL must start with http:// or https:// (got {url[:60]!r})")
+        return p.result()
+    where = _address(p, url, 443 if url.lower().startswith("https://") else 8081)
+    if not where:
+        return p.result()
+    if not resolves(where[0]):
+        # The Flink containers are an optional part of the Docker stack: not started is "not in this setup", not a failure.
+        p.add("config", "off", FLINK_NOT_STARTED.format(host=where[0]))
+        return p.result("unconfigured")
+    p.add("config", "ok", f"JobManager REST API, jobs with prefix {cfg.FLINK_STATEMENT_PREFIX}")
+    if not _tcp_stage(p, *where):
+        return p.result()
+    box: dict[str, Any] = {}
+
+    def login() -> tuple[str, str]:
+        try:
+            r = _http(cfg, f"{url}/overview")
+        except Exception as e:
+            return "fail", _http_error(e)
+        if r.status_code != 200:
+            return "fail", f"HTTP {r.status_code} from the Flink REST API"
+        o = r.json()
+        p.facts.update(version=o.get("flink-version"), taskmanagers=o.get("taskmanagers"), slots_total=o.get("slots-total"),
+                       slots_free=o.get("slots-available"))
+        if not o.get("taskmanagers"):
+            return "warn", f"Flink {o.get('flink-version', '?')} answers, but no TaskManager is registered: jobs cannot run"
+        return "ok", (f"Flink {o.get('flink-version', '?')} answers, {o.get('taskmanagers')} TaskManager(s), "
+                      f"{o.get('slots-available', '?')} of {o.get('slots-total', '?')} slots free")
+
+    if not p.timed("auth", login):
+        return p.result()
+
+    def ready() -> tuple[str, str]:
+        r = _http(cfg, f"{url}/jobs/overview")
+        if r.status_code != 200:
+            return "fail", f"HTTP {r.status_code} when reading the jobs"
+        jobs = flink_jobs(r.json(), cfg.FLINK_STATEMENT_PREFIX)
+        phases: dict[str, int] = {}
+        rows, worst = [], {"fail": 0, "warn": 0, "ok": 0}
+        for j in jobs:
+            phases[j["state"]] = phases.get(j["state"], 0) + 1
+            st = flink_statement("INSERT", j["phase"])[0]
+            worst[st] += 1
+            rows.append({"name": j["name"], "state": j["state"], "mine": True, "status": st,
+                         "detail": f"job {str(j['jid'])[:8]}, {j['running']} of {j['total']} tasks running"})
+        p.facts.update(statements=len(jobs), phases=phases, items=rows[:ITEM_LIMIT], items_total=len(rows), items_label="jobs")
+        if not jobs:
+            return "warn", f"No job with prefix {cfg.FLINK_STATEMENT_PREFIX} runs. On the Docker stack submit it with bin/demo flink."
+        text = f"{len(jobs)} job(s): " + ", ".join(f"{n} {ph.lower()}" for ph, n in sorted(phases.items()))
         if worst["fail"]:
             return "fail", text + f". {worst['fail']} of them do not process data."
         return ("warn" if worst["warn"] else "ok"), text

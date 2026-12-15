@@ -6,8 +6,8 @@ the platform repositories, because they differ by platform:
 | | ibmas-confluent-openshift | ibmas-confluent-docker-all-in-one |
 |---|---|---|
 | Debezium connector | `Connector` resource of Confluent for Kubernetes (`datagen/insurance/openshift/connector.yaml`) | registered through the Connect REST API |
-| Flink | Confluent Manager for Apache Flink (CMF), statements in the environment `insurance-demo` | open source Flink with the SQL client |
-| Validation of Flink | statements and their phase through CMF (`CMF_URL`) | not available: open source Flink has no statements API; the topics are still checked |
+| Flink | Confluent Manager for Apache Flink (CMF), statements in the environment `insurance-demo` | open source Flink with the SQL client, all INSERTs as one job `insurance-pipeline` |
+| How the generator sees Flink | statements and their phase through CMF (`CMF_URL`) | the job and its state through the JobManager REST API (`FLINK_REST_URL`) |
 
 ## The path of the data
 

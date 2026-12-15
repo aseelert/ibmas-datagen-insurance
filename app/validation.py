@@ -11,7 +11,7 @@ import requests
 import structlog
 
 from . import tls
-from .probe import flink_statement
+from .probe import FLINK_NOT_STARTED, flink_jobs, flink_present, flink_statement, resolves
 from .redact import mask_url
 from .config import settings
 from .sinks.kafka import KafkaSink, client_config
@@ -51,7 +51,7 @@ AREAS: list[dict[str, Any]] = [
      "about": "Are the schemas of the topics registered and protected against breaking changes?"},
     {"id": "connect", "label": "Kafka Connect", "needs": "CONNECT_URL",
      "about": "Is the Debezium connector running that copies the changes from PostgreSQL into Kafka?"},
-    {"id": "flink", "label": "Flink SQL", "needs": "CMF_URL",
+    {"id": "flink", "label": "Flink SQL", "needs": "CMF_URL or FLINK_REST_URL",
      "about": "Are the statements running that merge, check and aggregate the data?"},
     {"id": "reconcile", "label": "Numbers across the stages", "needs": "PostgreSQL and Kafka",
      "about": "Did every row arrive? Counts in the database are compared with the events in each topic."},
@@ -241,7 +241,7 @@ def check_kafka(kafka: KafkaSink | None = None, canary: bool = True) -> list[Che
     for t, d in kafka.describe_topics(list(topics)).items():
         if not d["exists"]:
             who = topics.get(t, "")
-            absent = (who == by_debezium and not settings.connect_url) or (who == by_flink and not settings.cmf_url)
+            absent = (who == by_debezium and not settings.connect_url) or (who == by_flink and not flink_present(settings))
             out.append(_c(f"topic.{t}", "skip" if absent else "warn",
                           f"does not exist: {who}, which this setup does not have" if absent
                           else "does not exist" + (f" ({who})" if who else " (created by the first send)")))
@@ -289,7 +289,7 @@ def check_connect() -> list[Check]:
         return [_c("connect", "skip", settings.why_off("connect"))]
     r = _http().get(f"{settings.connect_url.rstrip('/')}/connectors/{settings.CONNECTOR_NAME}/status", timeout=10)
     if r.status_code == 404:
-        return [_c("connect.connector", "fail", f"connector {settings.CONNECTOR_NAME} not found (oc apply -f openshift/connector.yaml)")]
+        return [_c("connect.connector", "fail", f"connector {settings.CONNECTOR_NAME} not found (OpenShift: oc apply -f openshift/connector.yaml, Docker: bin/demo connector)")]
     r.raise_for_status()
     st = r.json()
     tasks = [t["state"] for t in st.get("tasks", [])]
@@ -300,8 +300,10 @@ def check_connect() -> list[Check]:
 
 
 def check_flink() -> list[Check]:
-    if not settings.cmf_url:
+    if not settings.flink_in_use:
         return [_c("flink", "skip", settings.why_off("flink"))]
+    if settings.flink_rest_url:
+        return check_flink_oss()
     r = _http().get(f"{settings.cmf_url.rstrip('/')}/cmf/api/v1/environments/{settings.CMF_ENVIRONMENT}/statements", timeout=15)
     r.raise_for_status()
     items = [s for s in r.json().get("items", []) if s["metadata"]["name"].startswith(settings.FLINK_STATEMENT_PREFIX)]
@@ -314,6 +316,26 @@ def check_flink() -> list[Check]:
         out.append(_c(f"flink.{s['metadata']['name']}", {"ok": "pass"}.get(status, status),
                       f"phase {phase}: {why}. {s.get('status', {}).get('detail') or ''}".strip(" ."),
                       created=s["metadata"].get("creationTimestamp")))
+    return out
+
+
+def check_flink_oss() -> list[Check]:
+    """Open source Flink: one check per job (on Docker one statement set, insurance-pipeline, runs every INSERT)."""
+    from .jdbc import host_port
+    url = settings.flink_rest_url.rstrip("/")
+    host = host_port(url, 8081)[0]
+    if not resolves(host):
+        return [_c("flink", "skip", FLINK_NOT_STARTED.format(host=host))]
+    r = _http().get(f"{url}/jobs/overview", timeout=15)
+    r.raise_for_status()
+    jobs = flink_jobs(r.json(), settings.FLINK_STATEMENT_PREFIX)
+    if not jobs:
+        return [_c("flink.jobs", "fail", f"no Flink job with prefix {settings.FLINK_STATEMENT_PREFIX!r} (Docker: bin/demo flink)")]
+    out = []
+    for j in jobs:
+        status, why = flink_statement("INSERT", j["phase"])           # a job must keep running, like a streaming statement
+        out.append(_c(f"flink.{j['name']}", {"ok": "pass"}.get(status, status),
+                      f"job {j['state']}: {why}, {j['running']} of {j['total']} tasks running", created=j["started"], job=True))
     return out
 
 
@@ -380,6 +402,13 @@ def _statement(checks: list[Check] | None, name: str, now: float) -> tuple[str |
     for c in checks or []:
         if c["name"] == f"flink.{settings.FLINK_STATEMENT_PREFIX}{name}":
             return ("running" if c["status"] == "pass" else "down"), _created_age(c.get("created"), now)
+    # Open source Flink has no statement per name: the SQL client submits all INSERTs as one job (a statement set), and that
+    # job stands for every statement. Several jobs: a running one counts.
+    jobs = [c for c in checks or [] if c.get("job")]
+    if jobs:
+        running = [c for c in jobs if c["status"] == "pass"]
+        c = (running or jobs)[0]
+        return ("running" if running else "down"), _created_age(c.get("created"), now)
     return None, None
 
 
@@ -433,8 +462,8 @@ def _flink_stage_check(name: str, topic: str, k: int | None, feeding: int | None
     expect: what makes events expected, for the failure text."""
     stmt, age = state
     full = f"{settings.FLINK_STATEMENT_PREFIX}{statement}"
-    if k is None and not settings.cmf_url:
-        return _c(name, "skip", f"topic {topic} does not exist and CMF_URL is not set (no Flink in this setup)")
+    if k is None and not flink_present(settings):
+        return _c(name, "skip", f"topic {topic} does not exist and Flink is not part of this setup ({settings.why_off('flink') or 'not started'})")
     if k:
         return _c(name, "warn" if k < threshold else "pass", short if k < threshold else ok, topic_events=k)
     if not feeding:
@@ -541,7 +570,7 @@ def reconcile(kafka: KafkaSink | None = None, connect: Any = _LOOKUP, flink: Any
     if connect is _LOOKUP:
         connect = _lookup(check_connect, bool(settings.connect_url))
     if flink is _LOOKUP:
-        flink = _lookup(check_flink, bool(settings.cmf_url))
+        flink = _lookup(check_flink, settings.flink_in_use)
     return judge(facts, topics, _connector_state(connect), flink)
 
 

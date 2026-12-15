@@ -22,6 +22,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ..config import settings
 from ..generator import TEXT, ascii_slug
+from ..probe import flink_present
 from ..redact import mask_url
 from ..sinks.kafka import KafkaSink
 from ..sinks.postgres import PostgresSink, connect as pg_connect
@@ -115,10 +116,11 @@ def flow_counts() -> dict[str, Any]:
     counts = kafka_counts(list(topics.values()))
     labels = {"direct": "Direct customer topic", "cdc": "Change topic, customers",
               "curated": "Silver customer topic (correct rows only)", "violations": "Violations topic (the rejected rows)", "gold": "Gold topic, customer KPIs"}
+    flink = flink_present(settings)
     absent = {"cdc": (not settings.connect_url, "Debezium is not part of this setup, so nothing writes this topic"),
-              "curated": (not settings.cmf_url, "Flink is not part of this setup, so nothing writes this topic"),
-              "violations": (not settings.cmf_url, "Flink is not part of this setup, so nothing writes this topic"),
-              "gold": (not settings.cmf_url, "Flink is not part of this setup, so nothing writes this topic"),
+              "curated": (not flink, "Flink is not part of this setup, so nothing writes this topic"),
+              "violations": (not flink, "Flink is not part of this setup, so nothing writes this topic"),
+              "gold": (not flink, "Flink is not part of this setup, so nothing writes this topic"),
               "direct": (False, "")}
     stations = [{"id": "pg", "label": "Customers in PostgreSQL", "unit": "customers", "topic": None,
                  "value": pg_n, "measured": pg_n is not None, "reason": pg_why}]

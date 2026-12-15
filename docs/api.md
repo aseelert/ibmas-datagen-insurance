@@ -32,7 +32,7 @@ Every tool calls the matching REST route of the app in process, so it answers li
 
 `python -m app.cli validate` (also the **Validate pipeline** tab and `/api/validate`): Postgres (counts, integrity,
 replication slot lag), Kafka (brokers, topics, ISR, canary produce/consume), Schema Registry (subjects, compatibility),
-Connect (connector and task state), Flink (CMF statements), and reconciliation (Postgres vs CDC/silver/violations
+Connect (connector and task state), Flink (CMF statements, or the jobs of open source Flink), and reconciliation (Postgres vs CDC/silver/violations
 topics, end-to-end freshness). Exit code 1 if any check fails or no check passes.
 
 The round-trip message (canary) writes one small message to `KAFKA_CANARY_TOPIC` and reads it back with a new consumer group.

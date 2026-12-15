@@ -174,7 +174,7 @@ def _startup_block(listen: Optional[str]) -> None:
             *[(name, text) for name, text in writes],
             ("Schema Registry", reads(s.KAFKA_SCHEMA_REGISTRY_URL, s.registry_url)),
             ("Kafka Connect", reads(s.CONNECT_URL, s.connect_url)),
-            ("Flink (CMF)", reads(s.CMF_URL, s.cmf_url)),
+            ("Flink", reads(s.CMF_URL or s.FLINK_REST_URL, s.cmf_url or s.flink_rest_url)),
             ("Files", str(s.OUTPUT_DIR.resolve())),
             ("Settings", "can be changed on the page" if s.ALLOW_UI_CONNECTIONS else "from the environment only"),
             ("Logging", f"level {logs.level()}, LOG_LEVEL=DEBUG adds every request, LOG_FORMAT=json for a log collector"),

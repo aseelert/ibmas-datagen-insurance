@@ -33,11 +33,10 @@ Open <http://localhost:8087/#stream> and press **Run one round now**.
 In the small test stack, **Debezium**, **Change topics**, **Flink SQL**, **Silver** and **Gold** stay grey: *not in this
 setup*. With the full Docker demo, Debezium and the change topics light up too, and Silver and Gold count their events:
 
-![Full Docker demo: the rows travel through PostgreSQL, Debezium, Schema Registry and the change topics; silver and gold count thousands of events](assets/screenshots/generator-stream-full.png)
+![Full Docker demo: the rows travel through PostgreSQL, Debezium, Schema Registry and the topics, Flink SQL joins and checks them, Silver, Gold and Violations count them](assets/screenshots/generator-stream-full.png)
 
-The **Flink SQL** box still says *not in this setup* on Docker, although Flink runs there: version 2.0.1 of the generator
-only knows Flink through Confluent Manager for Apache Flink, which only the OpenShift demo has. The silver and gold
-numbers, and the Analytics page below, show that Flink works.
+With Flink (Confluent Manager for Flink on OpenShift, open source Flink on Docker) the **Flink SQL** box joins and
+checks every row, and Silver, Gold and Violations count what it wrote.
 
 ## 3. Analytics: do the clean customers arrive? *(full pipeline)*
 
@@ -74,4 +73,5 @@ therefore the expected result there. With the full demo, more checks run and pas
 | **Reachable** is red | wrong host or port, or `localhost` inside a container | use the service's host name, or `host.docker.internal` |
 | **Authenticated** is red | wrong user or password | check `POSTGRES_USER` / `POSTGRES_PASSWORD` |
 | **Ready** is red, "table missing" | the database was not prepared | run `python -m app.cli init-db` once (way B does this for you) |
-| Flink says **not in use** on Docker | the generator sees Flink only through Confluent Manager for Flink, which the Docker demo doesn't have | expected. Check the Flink jobs in the Flink web UI of the Docker demo instead |
+| Flink says **not in this setup** | neither `CMF_URL` nor `FLINK_REST_URL` is set, or (Docker) the Flink containers are not started | Docker: `bin/demo flink`. Own setup: set one of the two, see [Start](quickstart.md) |
+| Flink is red, "no job" or "not running" | the Flink SQL was not submitted, or the job ended | Docker: `bin/demo flink` (`--force` to submit again). OpenShift: `scripts/flink-setup.sh` |

@@ -43,6 +43,14 @@ STREAM_SINKS=postgres,kafka
 docker run -d --name insurance-datagen -p 8087:8087 --env-file datagen.env aseelert/insurance-data-generator:2.0.1
 ```
 
+Optional, so the page and the checks also see the rest of the pipeline (read only):
+
+```bash
+CONNECT_URL=http://connect.example.com:8083                     # Debezium on Kafka Connect
+CMF_URL=http://cmf-service.confluent.svc.cluster.local:80       # Flink through Confluent Manager for Flink (OpenShift), or
+FLINK_REST_URL=http://flink-jobmanager:8081                     # open source Flink, its JobManager (Docker)
+```
+
 Every setting: [Configuration](https://aseelert.github.io/ibmas-datagen-insurance/configuration/).
 
 ## The whole streaming demo
@@ -72,7 +80,7 @@ Example: `docker run --rm --env-file datagen.env aseelert/insurance-data-generat
 
 | Tag | Platforms | |
 |---|---|---|
-| `2.0.1`, `latest` | linux/amd64, linux/arm64 | current version: Python 3.15 on Debian 13 |
+| `2.0.1`, `latest` | linux/amd64, linux/arm64 | current version: Python 3.15 on Debian 13; sees Flink through CMF or open source Flink |
 | `2.0.0` | linux/amd64, linux/arm64 | same application on Python 3.13 |
 | `CFK-ORA-PG` | linux/amd64, linux/arm64 | same image as 2.0.0 (old name) |
 | `1.2.0`, `1.1.0` | linux/amd64, linux/arm64 | previous version (September 2026) |
