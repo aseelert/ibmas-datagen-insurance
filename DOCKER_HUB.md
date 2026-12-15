@@ -114,3 +114,5 @@ All four tags of the first row are the same image: pin `2.0.2` to stay exactly t
 
 Port 8087, generated files and saved connections in `/app/output` (mount a volume to keep them), health at `/healthz`.
 Runs as a non-root user with any user ID (fits OpenShift's restricted policy). The web page has no login: use it in a lab.
+
+License: [Apache 2.0](https://github.com/aseelert/ibmas-datagen-insurance/blob/main/LICENSE).

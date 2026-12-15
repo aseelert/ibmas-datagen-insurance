@@ -73,3 +73,7 @@ See [Build it yourself](https://aseelert.github.io/ibmas-datagen-insurance/build
 | `docs/`, `mkdocs.yml` | Documentation site (MkDocs Material), published by `.github/workflows/docs.yml` |
 
 The web page and the API have no login. Run it in a lab, or put authentication in front of it.
+
+## License
+
+[Apache License 2.0](LICENSE).
