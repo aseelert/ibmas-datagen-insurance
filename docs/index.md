@@ -13,7 +13,8 @@ You don't need to know Kafka to start. Open the web page, choose how many custom
 - **Showing a streaming pipeline.** New customers arrive every few seconds, so there is always something moving in Kafka,
   Debezium and Flink.
 - **Showing data quality rules.** About one customer in ten breaks a rule. The Flink SQL of the demo sorts them into
-  "clean" (silver) and "violations", so you can watch governance happen.
+  "clean" (silver) and "violations", so you can watch governance happen. See [What the data looks like](data.md) for real rows,
+  with the defects highlighted.
 - **Checking a setup.** The *Connections* and *Validate* pages test every step, from the database login to the Flink jobs,
   and tell you in plain words what is missing.
 

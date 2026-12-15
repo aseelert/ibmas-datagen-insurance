@@ -361,3 +361,11 @@ body { background: var(--cf-bg); font-family: "Inter", -apple-system, BlinkMacSy
 .ln .ln-off .ln-t, .ln .ln-off .ln-s { fill: #8f8e9c; }
 .ln .ln-e.ln-dim { stroke-dasharray: 4 3; opacity: .6; }
 [data-md-color-scheme="slate"] .ln .ln-off rect { fill: transparent; }
+
+/* planted defects on the data page: <mark> in tables, highlighted lines in JSON */
+.md-typeset mark { background: #fde2e1; color: #8a1c14; padding: 0 .25em; border-radius: 3px; }
+[data-md-color-scheme="slate"] .md-typeset mark { background: rgba(240, 82, 72, .25); color: #ffd7d4; }
+.md-typeset .highlight .hll { background: rgba(240, 82, 72, .32); box-shadow: inset 3px 0 #f05248; }
+/* the data page: values and tags stay on one line, the table scrolls sideways when it is too wide */
+.md-typeset .data-sample td, .md-typeset .data-sample td code { white-space: nowrap; }
+.md-typeset details > summary { font-weight: 600; }
