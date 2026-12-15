@@ -79,7 +79,8 @@
 
   card.addEventListener('click', e => { const b = e.target.closest('[data-rp-run]'); if (b && !b.disabled && state && state.available && !working) run(b); });
   document.addEventListener('bublex:route', e => { if (e.detail.view === 'stream') load(); });
-  document.addEventListener('bublex:round', () => { if (visible() && !working) load(); });
+  document.addEventListener('bublex:mode', () => { if (visible() && !working) load(); });      // Demo hides this card: switching to Expert shows it without a route event
+  document.addEventListener('bublex:round', () => { if (!working && !document.hidden) load(); });   // also a round run in Demo: the card has the right numbers when Expert shows it
   render();
   if (visible()) load();                           // app.js reported the first route before this file was loaded
 })();

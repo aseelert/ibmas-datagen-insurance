@@ -51,7 +51,7 @@
 
   /* ---- KPI cards ---- */
   function kpis(d) {
-    const k = d.kpis, items = [['k1', 'Silver customers', k.merged, 'silver.customers'], ['k-bad', 'Violations', k.violations, 'silver.violations'],
+    const k = d.kpis, items = [['k1', 'Records in silver.customers', k.merged, 'one per change, not per customer'], ['k-bad', 'Violations', k.violations, 'silver.violations'],
       ['k2', 'Policies enriched', k.enriched, 'silver.policies_enriched'], ['k3', 'Gold total', k.gold_total, 'customers counted in gold']];
     const old = [...$('anKpis').children].map(n => n.dataset.v);
     $('anKpis').innerHTML = items.map(([c, label, v, sub], i) => `<div class="kpi ${c}${changed(v) && old[i] !== String(v.value) ? ' an-flash' : ''}" data-v="${esc(v.value)}"><b class="num">${v.value == null ? '–' : fmt(v.value)}</b><span>${esc(label)}</span>${arrow(v) || '<span class="an-d"></span>'}<span class="muted small" style="display:block">${esc(sub)}</span></div>`).join('');
@@ -100,7 +100,6 @@
   }
 
   /* ---- the table of newest records ---- */
-  const cell = v => v == null ? '<span class="muted">null</span>' : esc(typeof v === 'object' ? JSON.stringify(v) : v);
   function table(t) {
     const box = $('anTable');
     if (!t.available || !t.rows.length) { box.innerHTML = `<div class="empty">${esc(t.reason || 'No records.')}</div>`; return; }
@@ -109,7 +108,7 @@
     t.rows.forEach(r => ids.add(r.id));
     if (ids.size > SEEN_MAX) seen[t.key] = new Set(t.rows.map(r => r.id));
     box.innerHTML = '<div class="tablewrap"><table class="data"><tr><th>Time</th>' + t.columns.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>' +
-      t.rows.map(r => `<tr class="${fresh.has(r.id) ? 'an-new' : ''}"><td class="num">${r.ts ? esc(hhmm(r.ts / 1000, true)) : ''}</td>${t.columns.map(c => `<td class="an-cell" title="${esc(typeof r.row[c] === 'object' ? JSON.stringify(r.row[c]) : r.row[c] ?? '')}">${cell(r.row[c])}</td>`).join('')}</tr>`).join('') + '</table></div>';
+      t.rows.map(r => `<tr class="${fresh.has(r.id) ? 'an-new' : ''}"><td class="num">${r.ts ? esc(hhmm(r.ts / 1000, true)) : ''}</td>${t.columns.map(c => `<td class="an-cell" title="${esc(typeof r.row[c] === 'object' ? JSON.stringify(r.row[c]) : r.row[c] ?? '')}">${fv(c, r.row[c])}</td>`).join('')}</tr>`).join('') + '</table></div>';
   }
   async function loadTable() {
     if (live) return;
@@ -355,6 +354,7 @@
     if (typeof v === 'boolean' || (BOOL.test(c) && (v === 'true' || v === 'false'))) return String(v) === 'true' ? 'yes' : 'no';
     if (c === 'changed_at' || (/_at$/.test(c) && typeof v === 'number' && v > 1e11)) return esc(new Date(v).toLocaleString([], {hour12: false}));
     if (typeof v === 'number' && MONEY.test(c)) return money(v);
+    if (Number.isInteger(v) && /(^|_)date$|_date_|birth/i.test(c) && Math.abs(v) < 1e6) return esc(new Date(v * 864e5).toISOString().slice(0, 10));     // Debezium DATE: days since 1970
     if (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v) && DATEC.test(c)) return esc(v.slice(0, 10));
     return esc(typeof v === 'object' ? JSON.stringify(v) : v);
   }

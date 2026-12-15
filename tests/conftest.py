@@ -11,6 +11,13 @@ def _no_random_schema_breakers(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _test_client_host(monkeypatch):
+    """The TestClient calls the app as Host 'testserver': that is a known name in tests (see app/hosts.py)."""
+    from app.config import settings
+    monkeypatch.setattr(settings, "ALLOWED_HOSTS", "testserver")
+
+
+@pytest.fixture(autouse=True)
 def _environment_settings():
     """Connection overrides are copied onto the global settings object. Put the environment values back after every test,
     so a test that saved an override cannot leak into the next one."""
