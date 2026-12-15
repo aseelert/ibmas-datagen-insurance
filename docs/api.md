@@ -2,6 +2,21 @@
 
 The web pages use a plain REST API under `/api`. The same application is an MCP server, and `python -m app.cli validate` runs the end-to-end check.
 
+## Requests with a wrong field name
+
+The API refuses a field it does not know. `POST /generate {"num_customers": 2000}` answers 422 and names the field, because the
+right name is `record_count`. Before, the request ran with the default of 100 customers.
+
+## Customer ids
+
+Every `/generate` job and every stream round starts at a fresh id range, so a Kafka topic keyed by `CustID` never holds one id
+for two people. The next free id is kept in `OUTPUT_DIR/.next_cust_id`. PostgreSQL and Oracle give their own ids.
+
+## Age out of range
+
+One rule everywhere (Rows, History, defects, Repair, validation and the round summaries): the age **today** must be 18 to 90,
+like the Flink statements. A missing date of birth is not judged.
+
 ## MCP server: let Claude read and run the demo (`/mcp`)
 
 The app is also an MCP server (Model Context Protocol over HTTP, JSON-RPC at `POST /mcp`, no extra package). A client such as Claude Code can look at the pipeline and run it in plain words ("is silver filling?", "show the newest rejected rows", "run a round of 50 customers").

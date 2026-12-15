@@ -15,11 +15,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel, BeforeValidator, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from structlog.contextvars import bind_contextvars, clear_contextvars
 
+from .age_rule import out_of_range_sql
 from . import connections, kube, locales, logs, pg_admin, probe, schemas, service, validation
 from .config import settings
 from .hosts import host_allowed
@@ -232,7 +233,13 @@ async def say_goodbye():
     log.info("stopped", pod=settings.POD_NAME, uptime_s=int(time.time() - STARTED_AT))
 
 
-class AgeRangeModel(BaseModel):
+class StrictModel(BaseModel):
+    """Request models refuse fields they do not know: a misspelled name (num_customers for record_count) answers 422 with the
+    field name instead of quietly running with the default."""
+    model_config = ConfigDict(extra="forbid")
+
+
+class AgeRangeModel(StrictModel):
     min: int = Field(ge=0, le=120)
     max: int = Field(ge=0, le=120)
 
@@ -244,14 +251,14 @@ class AgeRangeModel(BaseModel):
         return self
 
 
-class QualityRulesModel(BaseModel):
+class QualityRulesModel(StrictModel):
     missing_emails: float = Field(ge=0, le=100, default=0)
     malformed_emails: float = Field(ge=0, le=100, default=0)
     missing_marital_status: float = Field(ge=0, le=100, default=0)
     out_of_range_ages: float = Field(ge=0, le=100, default=0)
 
 
-class AgeRangesModel(BaseModel):
+class AgeRangesModel(StrictModel):
     normal: AgeRangeModel = AgeRangeModel(min=18, max=90)
     senior: AgeRangeModel = AgeRangeModel(min=65, max=90)
     anomaly: AgeRangeModel = AgeRangeModel(min=0, max=120)
@@ -261,7 +268,7 @@ class AgeRangesModel(BaseModel):
 Language = Annotated[str, BeforeValidator(locales.canonical)]
 
 
-class GeneratorConfigModel(BaseModel):
+class GeneratorConfigModel(StrictModel):
     locale: Language = "en_US"
     record_count: int = Field(ge=10, le=100000, default=100)
     quality_rules: QualityRulesModel = QualityRulesModel()
@@ -285,33 +292,33 @@ class GenerationStatus(BaseModel):
     sent: Optional[list[dict]] = None
 
 
-class SendRequest(BaseModel):
+class SendRequest(StrictModel):
     message_format: Optional[str] = Field(default=None, pattern="^(json|avro|JSON|AVRO)$")
     force: bool = False                 # send even when the topic already holds the other format
 
 
-class ConnectionValues(BaseModel):
+class ConnectionValues(StrictModel):
     """Setting name -> value. null removes the override (back to the environment); an empty secret leaves the secret unchanged."""
     values: dict[str, Optional[str | int | bool]] = Field(default_factory=dict)
 
 
-class ProbeRequest(BaseModel):
+class ProbeRequest(StrictModel):
     services: Optional[list[Literal["postgres", "kafka", "schema_registry", "oracle", "connect", "flink"]]] = None
     values: dict[str, Optional[str | int | bool]] = Field(default_factory=dict)
     force: bool = False              # also test a service that is switched off (the editor tests before enabling)
 
 
-class ProvisionRequest(BaseModel):
+class ProvisionRequest(StrictModel):
     admin_user: Optional[str] = Field(default=None, max_length=63)
     admin_password: Optional[str] = Field(default=None, max_length=256)
 
 
-class SampleRequest(BaseModel):
+class SampleRequest(StrictModel):
     locale: Language = "en_US"
     age_ranges: AgeRangesModel = AgeRangesModel()
 
 
-class StreamRequest(BaseModel):
+class StreamRequest(StrictModel):
     sinks: Optional[list[Literal["postgres", "kafka", "oracle"]]] = Field(default=None, min_length=1)
     customers: Optional[int] = Field(default=None, ge=0, le=5000)
     updates: Optional[int] = Field(default=None, ge=0, le=5000)
@@ -446,7 +453,8 @@ async def sample(body: SampleRequest = SampleRequest()):
 async def generate(config: GeneratorConfigModel):
     await run_in_threadpool(service.cleanup_old_jobs)
     job_id = await run_in_threadpool(service.new_job)
-    cfg = service.build_config(config.locale, config.record_count, config.quality_rules.model_dump(), config.age_ranges.model_dump())
+    cfg = service.build_config(config.locale, config.record_count, config.quality_rules.model_dump(), config.age_ranges.model_dump(),
+                               id_start=await run_in_threadpool(service.next_id_start, config.record_count))
     try:
         service.JOBS.submit(job_id, service.run_generation, job_id, cfg)      # its own thread, one large job at a time per pod
     except service.Busy as e:
@@ -625,8 +633,7 @@ async def rows(limit: int = 25, flagged: bool = False, changed: bool = False):
         return {"rows": [], "error": None, "enabled": False}
     s, n = settings.POSTGRES_SCHEMA, max(1, min(limit, 200))
     # "With a defect" asks the real fields with the four rules, never the governance note of the generator.
-    broken = ("(c.email_address IS NULL OR c.email_address !~ %(email_re)s OR c.marital_status IS NULL OR (c.date_of_birth IS NOT NULL "
-              "AND extract(year FROM age(c.created_at::date, c.date_of_birth)) NOT BETWEEN 18 AND 90))")
+    broken = ("(c.email_address IS NULL OR c.email_address !~ %(email_re)s OR c.marital_status IS NULL OR " + out_of_range_sql("c.date_of_birth") + ")")
     where = [w for w, on in ((broken, flagged), ("c.updated_at > c.created_at + interval '1 second'", changed)) if on]
 
     def q():
@@ -681,7 +688,7 @@ async def cdc():
 
 
 # ---- documentation pages (kept) ------------------------------------------------------------------------------------------------
-class LogLevel(BaseModel):
+class LogLevel(StrictModel):
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
 

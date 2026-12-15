@@ -11,6 +11,7 @@ import requests
 import structlog
 
 from . import tls
+from .age_rule import out_of_range_sql
 from .probe import FLINK_NOT_STARTED, flink_job_status, flink_jobs, flink_present, flink_statement, resolves
 from .redact import mask_url
 from .config import settings
@@ -367,7 +368,7 @@ _LOOKUP = object()          # "ask for it yourself": a caller that has the resul
 # The rules of the Flink statements and of the generator, on the real columns. NULL (no date of birth) is not judged, as in Flink.
 EMAIL_RE = r"^[^@ ]+@[^@ ]+\.[^@ ]+$"
 DEFECT_SQL = ("(email_address IS NULL OR email_address !~ %(email_re)s OR marital_status IS NULL "
-              "OR date_part('year', age(current_date, date_of_birth)) NOT BETWEEN 18 AND 90)")
+              f"OR {out_of_range_sql()})")
 
 
 def _topic_count(kafka: KafkaSink, topic: str) -> int | None:

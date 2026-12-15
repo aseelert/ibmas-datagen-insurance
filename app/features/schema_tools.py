@@ -17,7 +17,7 @@ from typing import Any, Literal, Optional
 import requests
 import structlog
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 
 from .. import schemas as schema_lib
@@ -452,6 +452,8 @@ def _demo_reset(subject: str, state: dict[str, Any], reg: Registry, cfg: Setting
 
 # ---- endpoints ----------------------------------------------------------------------------------------------------------------
 class DemoStep(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     step: Literal["start", "compatible", "incompatible", "reset"]
 
 

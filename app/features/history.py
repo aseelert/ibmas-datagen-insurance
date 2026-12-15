@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from psycopg import sql
 from starlette.concurrency import run_in_threadpool
 
+from ..age_rule import out_of_range_sql
 from ..config import settings
 from .. import runlog
 from ..redact import scrub
@@ -104,11 +105,10 @@ def query(minutes: int) -> dict:
                  CASE WHEN email_address IS NULL THEN 'missingmail'
                       WHEN email_address !~ %(email_re)s THEN 'wrongmail'
                       WHEN marital_status IS NULL THEN 'missingmarital'
-                      WHEN date_of_birth IS NOT NULL
-                           AND extract(year FROM age(created_at::date, date_of_birth)) NOT BETWEEN 18 AND 90 THEN 'outofrangeage'
+                      WHEN {age_bad} THEN 'outofrangeage'
                       ELSE 'clean' END AS cls
           FROM {customers} WHERE created_at >= to_timestamp(%(since)s)) t
-        GROUP BY k, cls""").format(customers=customers)
+        GROUP BY k, cls""").format(customers=customers, age_bad=sql.SQL(out_of_range_sql()))
     with pg_connect() as conn:
         now = float(conn.execute("SELECT extract(epoch FROM now())").fetchone()[0])
         since = (int((now - minutes * 60) // step)) * step
