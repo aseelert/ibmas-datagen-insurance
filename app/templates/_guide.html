@@ -293,8 +293,8 @@
             <td data-p="Confluent Cloud">A service with an uptime SLA.</td>
             <td data-p="Amazon MSK">AWS support, and an SLA for the brokers.</td></tr>
           <tr class="g-app"><th scope="row">What this application shows</th>
-            <td data-p="Apache Kafka">Brokers and topics. Schema Registry and Kafka Connect if you run them. No Flink statements: open source Flink has no statements API.</td>
-            <td data-p="Confluent Platform">Everything: brokers, topics, subjects, connectors with task state, and Flink statements through CMF.</td>
+            <td data-p="Apache Kafka">Brokers and topics. Schema Registry and Kafka Connect if you run them. Open source Flink is read through its JobManager REST API: the jobs and their state.</td>
+            <td data-p="Confluent Platform">Everything: brokers, topics, subjects, connectors with task state, and Flink statements through CMF (or the jobs of open source Flink through its JobManager REST API).</td>
             <td data-p="Confluent Cloud">Brokers, topics and subjects. Connectors and Flink statements are managed through the Cloud API and are not listed.</td>
             <td data-p="Amazon MSK">Treated like Apache Kafka (set Kind of cluster to Apache Kafka): brokers and topics. Not tested by the author.</td></tr>
         </tbody>

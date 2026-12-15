@@ -74,4 +74,4 @@ therefore the expected result there. With the full demo, more checks run and pas
 | **Authenticated** is red | wrong user or password | check `POSTGRES_USER` / `POSTGRES_PASSWORD` |
 | **Ready** is red, "table missing" | the database was not prepared | run `python -m app.cli init-db` once (way B does this for you) |
 | Flink says **not in this setup** | neither `CMF_URL` nor `FLINK_REST_URL` is set, or (Docker) the Flink containers are not started | Docker: `bin/demo flink`. Own setup: set one of the two, see [Start](quickstart.md) |
-| Flink is red, "no job" or "not running" | the Flink SQL was not submitted, or the job ended | Docker: `bin/demo flink` (`--force` to submit again). OpenShift: `scripts/flink-setup.sh` |
+| Flink is red, "no job" or "not running" | the Flink SQL was not submitted, or the job ended | Docker: `bin/demo flink` (`--force` to submit again). OpenShift: `datagen/insurance/scripts/flink-setup.sh` in the OpenShift repository |
