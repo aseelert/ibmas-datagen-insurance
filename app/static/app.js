@@ -1,6 +1,6 @@
 /* Insurance Bublex UI. Plain JavaScript, no build step, no external resources. */
 /* Feature scripts (repair.js, charts.js, cron.js, schematools.js, flow.js) load after this file and listen to these events
-   on `document`: bublex:route {view}, bublex:probes {probes, conn}, bublex:round {result, sinks}, bublex:validated {result},
+   on `document`: bublex:route {view}, bublex:mode {mode}, bublex:probes {probes, conn}, bublex:round {result, sinks}, bublex:validated {result},
    bublex:schemas {box, data}. Keep the dispatches when changing the functions that send them. */
 const emit = (name, detail) => document.dispatchEvent(new CustomEvent('bublex:' + name, {detail}));
 const $ = id => document.getElementById(id);
@@ -65,6 +65,7 @@ let mode = 'demo'; try { if (localStorage.getItem('bublex.mode') === 'expert') m
 function setMode(m) {
   mode = m; try { localStorage.setItem('bublex.mode', m); } catch (e) { /* storage off */ }
   document.body.classList.toggle('mode-demo', m === 'demo');
+  emit('mode', {mode: m});                           // cards that load only when visible (repair.js) wake up when Expert shows them
   document.querySelectorAll('#modeSeg button').forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 setMode(mode);
@@ -925,8 +926,8 @@ function syncStreamForm() {
 $('streamSinks').addEventListener('change', syncStreamForm);
 tidy('sCust', () => num('sCust', 0, 5000, 0)); tidy('sUpd', () => num('sUpd', 0, 5000, 0));
 function renderSession() {
-  $('streamTiles').innerHTML = `<div class="tile t1"><b>${fmt(session.rounds)}</b><span>rounds</span></div><div class="tile t2"><b>${fmt(session.customers)}</b><span>new customers</span></div>
-    <div class="tile t3"><b>${fmt(session.updates)}</b><span>updates</span></div><div class="tile t4 ${session.failed ? 'hot' : ''}"><b>${fmt(session.failed)}</b><span>failed rounds</span></div>`;
+  $('streamTiles').innerHTML = `<div class="tile t1"><b>${fmt(session.rounds)}</b><span>${session.rounds === 1 ? 'round' : 'rounds'}</span></div><div class="tile t2"><b>${fmt(session.customers)}</b><span>new customers</span></div>
+    <div class="tile t3"><b>${fmt(session.updates)}</b><span>updates</span></div><div class="tile t4 ${session.failed ? 'hot' : ''}"><b>${fmt(session.failed)}</b><span>failed ${session.failed === 1 ? 'round' : 'rounds'}</span></div>`;
 }
 async function streamOnce(fromTimer) {
   const sinks = [...document.querySelectorAll('.ssink:checked')].map(c => c.value), log = $('streamLog');
@@ -1010,7 +1011,7 @@ async function validate() {
     const r = await j('/api/validate?canary=' + $('canary').checked);
     emit('validated', {result: r});
     const part = (r.not_checked || []).length;
-    $('valSummary').innerHTML = `<div class="kpi ${r.counts.pass === 0 && !r.counts.fail ? 'k-warn' : !r.ok ? 'k-bad' : part ? 'k-warn' : 'k-ok'}"><b>${r.counts.pass === 0 && !r.counts.fail ? 'Nothing checked' : !r.ok ? 'Failed' : part ? 'Passed in part' : 'Passed'}</b><span>${when(Date.now() / 1000)} · ${fmt(r.duration_ms)} ms on ${esc(r.pod)}</span></div>` +
+    $('valSummary').innerHTML = `<div class="kpi ${r.counts.pass === 0 && !r.counts.fail && !r.counts.warn ? 'k-warn' : !r.ok ? 'k-bad' : part ? 'k-warn' : 'k-ok'}"><b>${r.counts.pass === 0 && !r.counts.fail && !r.counts.warn ? 'Nothing checked' : !r.ok ? 'Failed' : part ? 'Passed in part' : 'Passed'}</b><span>${when(Date.now() / 1000)} · ${fmt(r.duration_ms)} ms on ${esc(r.pod)}</span></div>` +
       [['pass', 'passed', 'k4'], ['warn', 'warnings', r.counts.warn ? 'k-warn' : 'k4'], ['fail', 'failed', r.counts.fail ? 'k-bad' : 'k4'], ['skip', 'skipped', 'k4']].map(([k, l, c]) => `<div class="kpi ${c}"><b>${r.counts[k]}</b><span>${l}</span></div>`).join('') +
       (part ? `<div class="note note-warn" style="grid-column:1/-1"><b>Not looked at in this run:</b> ${r.not_checked.map(esc).join(', ')}. ${r.counts && r.counts.fail ? 'These' : 'Nothing failed, but these'} parts are switched off or have no address, so the result says nothing about them.</div>` : '');
     renderAreas(r);
@@ -1040,7 +1041,7 @@ function renderRuns() {
   const list = runsAll ? runs : runs.slice(0, 8);
   $('runTable').innerHTML = '<div class="tablewrap"><table class="data click"><tr><th class="n">#</th><th>Started</th><th>Started by</th><th>Pod</th><th>Targets</th><th class="n">New customers</th><th class="n">Updates</th><th class="n">Duration</th><th>Result</th><th></th></tr>' +
     list.map(x => `<tr data-run="${runs.indexOf(x)}" title="Show the details"><td class="n">${x.run_id}</td><td>${when(x.started_at)}</td><td>${esc(TRIGGER[x.trigger] || x.trigger)}</td><td class="mono w">${esc(x.pod)}</td><td class="w">${esc(x.sinks)}</td><td class="n">${fmt(x.customers)}</td><td class="n">${fmt(x.updates)}</td><td class="n">${fmt(x.duration_ms)} ms</td><td><span class="pill pill-${x.ok ? 'pass' : 'fail'}">${x.ok ? 'ok' : 'failed'}</span></td>${ARROW}</tr>`).join('') + '</table></div>' +
-    (runs.length > 8 ? `<div class="card-pad" style="padding-top:12px;padding-bottom:16px"><button type="button" class="chip" id="runsMore">${runsAll ? 'Show the newest 8' : `Show all ${runs.length} rounds`}</button></div>` : '');
+    (runs.length > 8 ? `<div class="card-pad" style="padding-top:12px;padding-bottom:16px"><button type="button" class="chip" id="runsMore">${runsAll ? 'Show the newest 8' : `Show all ${plural(runs.length, 'round')}`}</button></div>` : '');
 }
 function showRun(id) {
   const r = runs[Number(id)]; if (!r) return;
@@ -1055,7 +1056,7 @@ async function loadRuns() {
     try { localStorage.setItem(RUNS_KEY, JSON.stringify({v: 1, runs: runs.slice(0, 200)})); } catch (e) { /* storage full or off */ }
     runs.forEach((x, i) => { x.run_id = x.run_id ?? i; });
     $('runStats').innerHTML = r.stats ? `<div class="kpi k1"><b>${r.stats.customers == null ? '–' : fmt(r.stats.customers)}</b><span>customers in PostgreSQL</span></div><div class="kpi k2"><b>${r.stats.policies == null ? '–' : fmt(r.stats.policies)}</b><span>policies in PostgreSQL</span></div>
-      <div class="kpi k3"><b>${fmt(r.stats.runs_last_hour)}</b><span>rounds in the last hour</span></div><div class="kpi ${r.stats.failed_last_hour ? 'k-bad' : 'k4'}"><b>${fmt(r.stats.failed_last_hour)}</b><span>failed in the last hour</span></div>
+      <div class="kpi k3"><b>${fmt(r.stats.runs_last_hour)}</b><span>${r.stats.runs_last_hour === 1 ? 'round' : 'rounds'} in the last hour</span></div><div class="kpi ${r.stats.failed_last_hour ? 'k-bad' : 'k4'}"><b>${fmt(r.stats.failed_last_hour)}</b><span>failed in the last hour</span></div>
       <div class="note" style="grid-column:1/-1">Rounds are kept in ${esc(r.source || "this pod's memory")} (last ${fmt(r.ring_size || 2000)} per pod, lost when the pod restarts) and in this browser. Nothing is written to your database.${r.error ? ' ' + esc(r.error) : ''}</div>`
       : `<div class="note" style="grid-column:1/-1">${r.error ? esc(r.error) : 'No statistics.'}</div>`;
     renderRuns();
