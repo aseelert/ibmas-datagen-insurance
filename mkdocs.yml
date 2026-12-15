@@ -3,15 +3,16 @@ site_description: Fake insurance customers and policies for Kafka, PostgreSQL an
 site_url: https://aseelert.github.io/ibmas-datagen-insurance/
 repo_url: https://github.com/aseelert/ibmas-datagen-insurance
 repo_name: aseelert/ibmas-datagen-insurance
-edit_uri: edit/main/docs/
 copyright: Insurance Bublex, insurance test data for streaming demos
 
 theme:
   name: material
+  custom_dir: overrides
   language: en
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
   features:
-    - navigation.tabs
-    - navigation.sections
+    - navigation.path
     - navigation.top
     - navigation.footer
     - navigation.indexes
@@ -19,7 +20,6 @@ theme:
     - search.suggest
     - search.highlight
     - content.code.copy
-    - content.action.edit
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -37,19 +37,35 @@ theme:
 extra_css: [stylesheets/extra.css]
 
 extra:
-  social:
-    - icon: fontawesome/brands/docker
-      link: https://hub.docker.com/r/aseelert/insurance-data-generator
-      name: Docker Hub
-    - icon: fontawesome/brands/github
-      link: https://github.com/aseelert/ibmas-datagen-insurance
+  brand: Streaming Demos
+  product: datagen
+  version: "Image 2.0.0 (current)"
+  generator: false
+  products:
+    - name: Confluent on OpenShift
+      id: openshift
+      url: https://aseelert.github.io/ibmas-confluent-openshift/
+    - name: Confluent on Docker
+      id: docker
+      url: https://aseelert.github.io/ibmas-confluent-docker-all-in-one/
+    - name: Insurance data generator
+      id: datagen
+      url: https://aseelert.github.io/ibmas-datagen-insurance/
+    - name: Docker Hub image
+      url: https://hub.docker.com/r/aseelert/insurance-data-generator
+      external: true
+  header_links:
+    - name: GitHub
+      url: https://github.com/aseelert/ibmas-datagen-insurance
+    - name: Docker Hub
+      url: https://hub.docker.com/r/aseelert/insurance-data-generator
 
 markdown_extensions:
   - admonition
   - attr_list
   - md_in_html
   - tables
-  - toc: {permalink: true}
+  - toc: {permalink: true, title: "On this page:"}
   - pymdownx.details
   - pymdownx.highlight: {anchor_linenums: true}
   - pymdownx.inlinehilite

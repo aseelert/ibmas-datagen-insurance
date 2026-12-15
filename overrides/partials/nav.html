@@ -1,0 +1,25 @@
+{#- Primary navigation with the site name and a version label on top, as a product sidebar. -#}
+{% import "partials/nav-item.html" as item with context %}
+<nav class="md-nav md-nav--primary" aria-label="{{ lang.t('nav') }}" data-md-level="0">
+  <label class="md-nav__title cf-sidebar__title" for="__drawer">
+    <a href="{{ nav.homepage.url | url }}" title="{{ config.site_name | e }}" class="md-nav__button md-logo" aria-label="{{ config.site_name }}">
+      {% include "partials/logo.html" %}
+    </a>
+    {{ config.site_name }}
+  </label>
+  {% if config.extra.version %}
+    <div class="cf-sidebar__version">
+      <span class="cf-sidebar__version-icon">{% include ".icons/material/history.svg" %}</span>
+      <span>{{ config.extra.version }}</span>
+    </div>
+  {% endif %}
+  <ul class="md-nav__list" data-md-scrollfix>
+    {% for nav_item in nav.items %}
+      {% set path = "__nav_" ~ loop.index %}
+      {{ item.render(nav_item, path, 1) }}
+    {% endfor %}
+  </ul>
+  {% if config.repo_url %}
+    <div class="md-nav__source cf-sidebar__source">{% include "partials/source.html" %}</div>
+  {% endif %}
+</nav>

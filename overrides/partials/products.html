@@ -1,0 +1,13 @@
+{#- Bar under the header: one tab per documentation site, the current one underlined. config.extra.products -#}
+<nav class="cf-products" aria-label="Documentation sites">
+  <div class="md-grid cf-products__inner">
+    <ul class="cf-products__list">
+      {% for p in config.extra.products %}
+        {% set current = p.id and p.id == config.extra.product %}
+        <li class="cf-products__item">
+          <a href="{{ nav.homepage.url | url if current else p.url }}" class="cf-products__link{% if current %} cf-products__link--active{% endif %}"{% if p.external %} target="_blank" rel="noopener"{% endif %}>{{ p.name }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+</nav>

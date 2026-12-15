@@ -1,0 +1,38 @@
+{#- Header: brand and "Documentation" on the left, a wide search in the middle, links and the colour switch on the right. -#}
+<header class="md-header cf-header" data-md-component="header">
+  <nav class="md-header__inner md-grid cf-header__inner" aria-label="{{ lang.t('header') }}">
+    <label class="md-header__button md-icon cf-header__menu" for="__drawer">
+      {% include ".icons/material/menu.svg" %}
+    </label>
+    <a href="{{ config.extra.products[0].url if config.extra.products else nav.homepage.url | url }}" class="cf-brand" aria-label="{{ config.extra.brand }}">
+      <span class="cf-brand__logo">{% include "partials/logo.html" %}</span>
+      <span class="cf-brand__name">{{ config.extra.brand }}</span>
+    </a>
+    <span class="cf-brand__sep" aria-hidden="true"></span>
+    <a href="{{ nav.homepage.url | url }}" class="cf-brand__docs">Documentation</a>
+    <div class="md-header__title cf-header__title" data-md-component="header-title" hidden>
+      <div class="md-header__ellipsis"><div class="md-header__topic"><span class="md-ellipsis">{{ config.site_name }}</span></div>
+      <div class="md-header__topic" data-md-component="header-topic"><span class="md-ellipsis">{{ page.title }}</span></div></div>
+    </div>
+    {% if "material/search" in config.plugins %}
+      {% set search = config.plugins["material/search"] | attr("config") %}
+      {% if search.enabled %}
+        <label class="md-header__button md-icon cf-header__searchbutton" for="__search">
+          {% include ".icons/material/magnify.svg" %}
+        </label>
+        <div class="cf-header__search">{% include "partials/search.html" %}</div>
+      {% endif %}
+    {% endif %}
+    <div class="cf-header__actions">
+      {% for l in config.extra.header_links or [] %}
+        <a class="cf-header__link{% if l.button %} cf-header__button{% endif %}" href="{{ l.url }}" target="_blank" rel="noopener">{{ l.name }}</a>
+      {% endfor %}
+      {% if config.theme.palette and not config.theme.palette is mapping %}
+        {% include "partials/palette.html" %}
+      {% endif %}
+    </div>
+    {% if not config.theme.palette is mapping %}
+      {% include "partials/javascripts/palette.html" %}
+    {% endif %}
+  </nav>
+</header>
