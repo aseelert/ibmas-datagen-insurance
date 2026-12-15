@@ -85,6 +85,7 @@ nav:
   - What you need: requirements.md
   - Start: quickstart.md
   - Check that it works: verify.md
+  - What the data looks like: data.md
   - Going deeper:
       - Using the application: user-guide.md
       - Configuration: configuration.md
