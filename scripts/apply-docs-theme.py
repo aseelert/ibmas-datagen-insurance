@@ -1,10 +1,14 @@
-"""Apply the shared Confluent-style theme to a repository: python apply.py <repo> "<version label>" <openshift|docker|datagen>."""
+"""Copy the shared documentation theme of this repository (overrides/, docs/stylesheets/extra.css, docs/assets/logo.svg)
+into another repository and set its mkdocs.yml theme and extra blocks:
+    python3 scripts/apply-docs-theme.py ../ibmas-confluent-openshift "Platform 8.4.1 (CFK 3.4.1)" openshift
+The last argument names the current site in the bar of documentation sites: openshift, docker or datagen."""
 import pathlib, re, shutil, sys
-kit = pathlib.Path(__file__).parent
+kit = pathlib.Path(__file__).resolve().parent.parent
 repo = pathlib.Path(sys.argv[1]); version = sys.argv[2]; product = sys.argv[3]
-shutil.copytree(kit / "overrides", repo / "overrides", dirs_exist_ok=True)
-for f in ("docs/stylesheets/extra.css", "docs/assets/logo.svg"):
-    (repo / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(kit / f, repo / f)
+if repo.resolve() != kit:                      # this repository already holds the theme files
+    shutil.copytree(kit / "overrides", repo / "overrides", dirs_exist_ok=True)
+    for f in ("docs/stylesheets/extra.css", "docs/assets/logo.svg"):
+        (repo / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(kit / f, repo / f)
 p = repo / "mkdocs.yml"; s = p.read_text()
 theme = '''theme:
   name: material
