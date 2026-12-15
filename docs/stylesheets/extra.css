@@ -381,3 +381,7 @@ body { background: var(--cf-bg); font-family: "Inter", -apple-system, BlinkMacSy
 /* the data page: values and tags stay on one line, the table scrolls sideways when it is too wide */
 .md-typeset .data-sample td, .md-typeset .data-sample td code { white-space: nowrap; }
 .md-typeset details > summary { font-weight: 600; }
+
+/* Bublex logo (partials/icons/bublex.svg): the dark body and the white eye swap in dark mode. */
+[data-md-color-scheme="slate"] .bx-logo__body { fill: #ecebf3; }
+[data-md-color-scheme="slate"] .bx-logo__eye { fill: #131316; }

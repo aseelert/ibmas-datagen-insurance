@@ -1,0 +1,9 @@
+{#- The site's logo inline (partials/icons/<product>.svg), so the stylesheet can adapt its colours to dark mode. -#}
+{% if config.extra.product %}
+  {% include "partials/icons/" ~ config.extra.product ~ ".svg" %}
+{% elif config.theme.logo %}
+  <img src="{{ config.theme.logo | url }}" alt="logo">
+{% else %}
+  {% set icon = config.theme.icon.logo or "material/library" %}
+  {% include ".icons/" ~ icon ~ ".svg" %}
+{% endif %}
