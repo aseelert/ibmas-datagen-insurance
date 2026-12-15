@@ -193,6 +193,12 @@ each. After that a line appears only when something happens:
   event `started`).
 - `PUBLIC_URL` is the address users open (for example the Route). Without it the block shows the address the server listens on;
   inside a pod it says that the page is reached through the Route or Service of the deployment.
+- `ALLOWED_HOSTS` lists extra Host names (comma separated) that a browser may use for writing requests and for `/mcp`. This
+  protects against DNS rebinding: a page of another site that makes its own name point to this machine is refused, because its
+  name is not known. Always allowed: `localhost`, IP addresses, the container or pod name (`HOSTNAME`), the host of `PUBLIC_URL`
+  and the in-cluster Service names. Add a name here when you open the app under another DNS name or behind a proxy. Scripts and
+  `curl` send no `Origin` and are not checked. In a pod where neither `PUBLIC_URL` nor `ALLOWED_HOSTS` is set, the Route host is
+  not known and the check is left to the OpenShift router: set `PUBLIC_URL` to the Route address to switch it on.
 - Schema Registry, Kafka Connect and Flink show their address, "not set", or "off" when the address is set but the service or what
   it builds on is switched off.
 - The release is the git commit and build time that `scripts/build.sh` passes to the image build (`APP_RELEASE`, `APP_BUILT`).
