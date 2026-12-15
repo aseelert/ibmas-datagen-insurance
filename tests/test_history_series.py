@@ -63,7 +63,7 @@ def test_the_defect_rules_are_the_real_columns_not_the_governance_column():
     import inspect
     src = inspect.getsource(history.query)
     assert "governance" not in src.lower()
-    assert "email_address IS NULL" in src and "marital_status IS NULL" in src and "BETWEEN 18 AND 90" in src
+    assert "email_address IS NULL" in src and "marital_status IS NULL" in src and "out_of_range_sql()" in src
 
 
 def test_postgres_switched_off_is_an_answer(client, monkeypatch):

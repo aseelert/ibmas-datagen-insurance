@@ -9,7 +9,7 @@ from typing import Any
 
 import structlog
 from fastapi import APIRouter, Body, HTTPException
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, ConfigDict, StrictBool
 from starlette.concurrency import run_in_threadpool
 
 from .. import kube, locales
@@ -84,6 +84,8 @@ async def cron_state():
 
 
 class SuspendRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     suspended: StrictBool
 
 

@@ -109,11 +109,12 @@ _settings_seen: Any = None
 
 
 def _follow_settings() -> None:
-    """The Kafka or registry connection was changed on the Connections page (or Kafka switched off): the clients built for the
+    """The Kafka or registry connection, or a topic name, was changed on the Connections page (or Kafka switched off): the clients built for the
     old one are dropped and the live reader is stopped, so the next request works with what is set now."""
     global _settings_seen, _admin_client, _deser
     try:
-        now = (settings.KAFKA_ENABLED, repr(sorted(client_config("signature").items())), settings.registry_url, settings.schema_registry_auth)
+        now = (settings.KAFKA_ENABLED, repr(sorted(client_config("signature").items())), settings.registry_url, settings.schema_registry_auth,
+               tuple(topic_name(k) for k in TOPICS))      # a topic renamed on the Connections page must be read from now on
     except Exception:                      # settings that give no client configuration: nothing to follow
         return
     with _settings_lock:
@@ -569,12 +570,23 @@ def _top(counter: dict, n: int | None = None) -> list[dict]:
     return [{"label": str(k), "n": v} for k, v in (items[:n] if n else items)]
 
 
+# The generator writes the status in the language of the job. The dashboard counts one status, whatever the language.
+STATUS_NAMES = {"active": "Active", "aktiv": "Active", "pending": "Pending", "ausstehend": "Pending",
+                "expired": "Expired", "abgelaufen": "Expired", "cancelled": "Cancelled", "canceled": "Cancelled", "gekündigt": "Cancelled"}
+
+
+def normal_status(value: Any) -> str:
+    """The English name of a policy status ("Aktiv" -> "Active"); an unknown text is kept as it is, no text becomes "unknown"."""
+    text = str(value or "").strip()
+    return STATUS_NAMES.get(text.lower(), text or "unknown")
+
+
 def compute_values(policies: list[dict], customers: list[dict], gold: list[dict], segments: list[dict] | None = None,
                    minute_rows: list[dict] | None = None) -> dict:
     """Pure part: every aggregate of the dashboard from the current rows. Money counts policies with status Active.
     `customers` are the silver customers (only rows that pass every rule), `gold` the gold_kpis rows, `segments` the gold_segments rows,
     `minute_rows` the gold_minute rows."""
-    active = [p for p in policies if str(p.get("policy_status") or "").lower() == "active"]
+    active = [p for p in policies if normal_status(p.get("policy_status")) == "Active"]
     prem = [_num(p.get("premium_amount")) or 0.0 for p in active]
     cov = [_num(p.get("coverage_amount")) or 0.0 for p in active]
     ages = [a for a in (_num(c.get("age")) for c in customers) if a is not None]
@@ -589,14 +601,14 @@ def compute_values(policies: list[dict], customers: list[dict], gold: list[dict]
     for p in policies:
         t = types.setdefault(str(p.get("policy_type") or "unknown"), {"type": str(p.get("policy_type") or "unknown"), "premium": 0.0, "coverage": 0.0, "policies": 0, "claims": 0})
         t["claims"] += int(_num(p.get("claim_count")) or 0)
-        if str(p.get("policy_status") or "").lower() == "active":
+        if normal_status(p.get("policy_status")) == "Active":
             t["policies"] += 1
             t["premium"] += _num(p.get("premium_amount")) or 0.0
             t["coverage"] += _num(p.get("coverage_amount")) or 0.0
     by_type = sorted(({**t, "premium": round(t["premium"], 2), "coverage": round(t["coverage"], 2)} for t in types.values()), key=lambda t: -t["premium"])
     status: dict[str, int] = {}
     for p in policies:
-        k = str(p.get("policy_status") or "unknown")
+        k = normal_status(p.get("policy_status"))
         status[k] = status.get(k, 0) + 1
     w = income_width(incomes)
     claim_counts = [min(int(_num(p.get("claim_count")) or 0), 5) for p in policies]

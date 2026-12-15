@@ -17,9 +17,10 @@ import structlog
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from psycopg import sql
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
+from ..age_rule import out_of_range_sql
 from ..config import settings
 from ..generator import TEXT, ascii_slug
 from ..probe import flink_present
@@ -34,14 +35,13 @@ EMAIL_RE = r"^[^@ ]+@[^@ ]+\.[^@ ]+$"          # the regular expression of the F
 
 # ---- the four rules, as SQL on the real columns ------------------------------------------------------------------------------
 # Static fragments: nothing here is built from a request. A null date of birth is not defective (Flink compares NULL, which is false).
-_AGE = "date_part('year', age(current_date, date_of_birth))"
 RULES: dict[str, dict[str, str]] = {
     "missingmail": {"label": "E-mail missing", "field": "email_address", "cond": "email_address IS NULL"},
     "wrongmail": {"label": "E-mail malformed", "field": "email_address",
                   "cond": f"(email_address IS NOT NULL AND email_address !~ %(email_re)s)"},
     "missingmarital": {"label": "Marital status missing", "field": "marital_status", "cond": "marital_status IS NULL"},
     "outofrangeage": {"label": "Age outside 18 to 90", "field": "date_of_birth",
-                      "cond": f"(date_of_birth IS NOT NULL AND ({_AGE} < 18 OR {_AGE} > 90))"},
+                      "cond": out_of_range_sql()},
 }
 
 
@@ -234,6 +234,8 @@ def tags_after(governance: str | None, fixed: set[str]) -> str:
 
 
 class RepairIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     rules: list[str] | None = Field(default=None, description="a subset of the four rules; all when left out")
     limit: int = Field(default=100, ge=1, le=5000)
 

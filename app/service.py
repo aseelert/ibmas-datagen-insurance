@@ -24,6 +24,7 @@ from typing import Any, Optional
 
 import structlog
 
+from .age_rule import age_out_of_range
 from .config import settings
 from .generator import AgeRange, AgeRanges, GeneratorConfig, InsuranceDataGenerator, QualityRules
 from .records import (CSV_HEADERS, CUSTOMER_FIELDS, POLICY_FIELDS, csv_row, customer_record, policy_record, read_jsonl,
@@ -157,6 +158,44 @@ def cleanup_old_jobs() -> int:
                 shutil.rmtree(d, ignore_errors=True)
                 removed += 1
     return removed
+
+
+ID_LOW, ID_HIGH = 1_000_000, 2_000_000_000          # customer ids of a job or a round (Avro int is 32 bit)
+_ID_LOCK = threading.Lock()
+
+
+def next_id_start(count: int) -> int:
+    """The first CustID of a job or a round: every call gets a fresh range, so a Kafka topic keyed by CustID never sees one id for
+    two people. The next free id is kept in OUTPUT_DIR/.next_cust_id (under a file lock, so pods on a shared volume agree). The first
+    call starts at a random place, and so does a call when the file cannot be used. PostgreSQL and Oracle give their own ids."""
+    count = max(1, count)
+    top = ID_HIGH - count - 1
+
+    def fresh() -> int:
+        return random.randint(ID_LOW, top)
+
+    path = settings.OUTPUT_DIR / ".next_cust_id"
+    with _ID_LOCK:
+        try:
+            settings.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+            with open(path, "a+") as fh:
+                fcntl.flock(fh, fcntl.LOCK_EX)
+                try:
+                    fh.seek(0)
+                    text = fh.read().strip()
+                    start = int(text) if text.isdigit() else fresh()
+                    if not ID_LOW <= start <= top:                # the end of the range is reached: start again somewhere else
+                        start = fresh()
+                    fh.seek(0)
+                    fh.truncate()
+                    fh.write(str(start + count))
+                    fh.flush()
+                    return start
+                finally:
+                    with contextlib.suppress(OSError):
+                        fcntl.flock(fh, fcntl.LOCK_UN)
+        except OSError:
+            return fresh()
 
 
 def build_config(locale: str, count: int, rules: dict, ages: Optional[dict] = None, seed=None, id_start: int = 1, realistic: Optional[bool] = None) -> GeneratorConfig:
@@ -474,9 +513,7 @@ def rule_hits(record: dict[str, Any], today: Optional[date] = None) -> list[str]
     if record.get("MaritalStatus") in (None, ""):
         hits.append("missingmarital")
     try:
-        born, t = date.fromisoformat(str(record.get("DateOfBirth"))[:10]), today or date.today()
-        age = t.year - born.year - ((t.month, t.day) < (born.month, born.day))
-        if age < 18 or age > 90:
+        if age_out_of_range(date.fromisoformat(str(record.get("DateOfBirth"))[:10]), today):
             hits.append("outofrangeage")
     except ValueError:
         pass
@@ -540,9 +577,9 @@ def stream_round(trigger: str = "cron", sinks: Optional[list[str]] = None, custo
     n, m = customers if customers is not None else settings.STREAM_CUSTOMERS, updates if updates is not None else settings.STREAM_UPDATES
     base = stream_defaults()
     cfg = build_config(locale or base["locale"], n, {**base["quality_rules"], **(rules or {})}, ages)
-    # PostgreSQL and Oracle assign their own ids, Kafka uses the CustID of the record as it is. A random base keeps ids unique
-    # across rounds and pods (Avro int is 32 bit), otherwise every round would overwrite customers 1..N in a compacted/upsert view.
-    cfg.id_start = random.randint(1_000_000, 2_000_000_000 - n - 1)
+    # PostgreSQL and Oracle assign their own ids, Kafka uses the CustID of the record as it is. A fresh range keeps ids unique
+    # across rounds, jobs and pods, otherwise every round would overwrite customers 1..N in a compacted/upsert view.
+    cfg.id_start = next_id_start(n)
     cust, pol = InsuranceDataGenerator(cfg).generate_data()
     c_recs, p_recs = [customer_record(c) for c in cust], [policy_record(p) for p in pol]
     results, updated = [], 0
