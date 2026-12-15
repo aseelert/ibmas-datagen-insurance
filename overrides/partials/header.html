@@ -4,7 +4,7 @@
     <label class="md-header__button md-icon cf-header__menu" for="__drawer">
       {% include ".icons/material/menu.svg" %}
     </label>
-    <a href="{{ config.extra.products[0].url if config.extra.products else nav.homepage.url | url }}" class="cf-brand" aria-label="{{ config.extra.brand }}">
+    <a href="{{ nav.homepage.url | url }}" class="cf-brand" aria-label="{{ config.extra.brand }}">
       <span class="cf-brand__logo">{% include "partials/logo.html" %}</span>
       <span class="cf-brand__name">{{ config.extra.brand }}</span>
     </a>
@@ -25,7 +25,10 @@
     {% endif %}
     <div class="cf-header__actions">
       {% for l in config.extra.header_links or [] %}
-        <a class="cf-header__link{% if l.button %} cf-header__button{% endif %}" href="{{ l.url }}" target="_blank" rel="noopener">{{ l.name }}</a>
+        <a class="cf-header__link{% if l.button %} cf-header__button{% endif %}" href="{{ l.url }}" target="_blank" rel="noopener">
+          {%- if l.logo %}<span class="cf-header__icon" aria-hidden="true">{% include "partials/icons/" ~ l.logo ~ ".svg" %}</span>
+          {%- elif l.icon %}<span class="cf-header__icon cf-icon--{{ l.icon }}" aria-hidden="true">{% include ".icons/fontawesome/brands/" ~ l.icon ~ ".svg" %}</span>{% endif -%}
+          <span>{{ l.name }}</span></a>
       {% endfor %}
       {% if config.theme.palette and not config.theme.palette is mapping %}
         {% include "partials/palette.html" %}

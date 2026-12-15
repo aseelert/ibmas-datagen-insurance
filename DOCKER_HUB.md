@@ -90,7 +90,7 @@ Example: `docker run --rm --env-file datagen.env aseelert/insurance-data-generat
 
 | Tag | Platforms | |
 |---|---|---|
-| `2.0.2`, `latest` | linux/amd64, linux/arm64 | current version: Python 3.15 on Debian 13; sees Flink through CMF or open source Flink; `check-env` finds misspelled settings |
+| `2.0.2`, `2.0`, `2`, `latest` | linux/amd64, linux/arm64 | current version: Python 3.15 on Debian 13; sees Flink through CMF or open source Flink; `check-env` finds misspelled settings |
 | `2.0.1` | linux/amd64, linux/arm64 | the same without `check-env` |
 | `2.0.0` | linux/amd64, linux/arm64 | same application on Python 3.13 |
 | `CFK-ORA-PG` | linux/amd64, linux/arm64 | same image as 2.0.0 (old name) |

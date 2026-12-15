@@ -37,28 +37,38 @@ theme:
 extra_css: [stylesheets/extra.css]
 
 extra:
-  brand: Streaming Demos
+  brand: Insurance Bublex
   product: datagen
   version: "Image 2.0.2 (current)"
   generator: false
   products:
-    - name: Confluent on OpenShift
+    - name: Streaming via OpenShift
+      sub: Confluent for Kubernetes
       id: openshift
       url: https://aseelert.github.io/ibmas-confluent-openshift/
-    - name: Confluent on Docker
+    - name: Streaming Local
+      sub: Confluent all-in-one
       id: docker
       url: https://aseelert.github.io/ibmas-confluent-docker-all-in-one/
-    - name: Insurance data generator
+    - spacer: true
+    - name: Insurance Bublex
+      sub: data generator
       id: datagen
       url: https://aseelert.github.io/ibmas-datagen-insurance/
     - name: Docker Hub image
       url: https://hub.docker.com/r/aseelert/insurance-data-generator
+      icon: docker
       external: true
   header_links:
     - name: GitHub
       url: https://github.com/aseelert/ibmas-datagen-insurance
+      icon: github
     - name: Docker Hub
       url: https://hub.docker.com/r/aseelert/insurance-data-generator
+      icon: docker
+    - name: cp-all-in-one
+      url: https://github.com/confluentinc/cp-all-in-one
+      logo: docker
 
 markdown_extensions:
   - admonition

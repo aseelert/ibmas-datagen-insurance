@@ -1,12 +1,23 @@
-{#- Bar under the header: one tab per documentation site, the current one underlined. config.extra.products -#}
+{#- Bar under the header: one tab per documentation site, the current one underlined. A spacer separates the groups.
+    config.extra.products: name, sub (small second name), id (current site and icon in partials/icons/<id>.svg), icon (a Font Awesome brand icon instead), url, external, spacer -#}
 <nav class="cf-products" aria-label="Documentation sites">
   <div class="md-grid cf-products__inner">
     <ul class="cf-products__list">
       {% for p in config.extra.products %}
-        {% set current = p.id and p.id == config.extra.product %}
-        <li class="cf-products__item">
-          <a href="{{ nav.homepage.url | url if current else p.url }}" class="cf-products__link{% if current %} cf-products__link--active{% endif %}"{% if p.external %} target="_blank" rel="noopener"{% endif %}>{{ p.name }}</a>
-        </li>
+        {% if p.spacer %}
+          <li class="cf-products__spacer" aria-hidden="true"></li>
+        {% else %}
+          {% set current = p.id and p.id == config.extra.product %}
+          <li class="cf-products__item">
+            <a href="{{ nav.homepage.url | url if current else p.url }}" class="cf-products__link{% if current %} cf-products__link--active{% endif %}"{% if current %} aria-current="page"{% endif %}{% if p.external %} target="_blank" rel="noopener"{% endif %}>
+              {%- if p.icon %}<span class="cf-products__icon cf-icon--{{ p.icon }}" aria-hidden="true">{% include ".icons/fontawesome/brands/" ~ p.icon ~ ".svg" %}</span>
+              {%- elif p.id %}<span class="cf-products__icon" aria-hidden="true">{% include "partials/icons/" ~ p.id ~ ".svg" %}</span>{% endif -%}
+              <span class="cf-products__name">{{ p.name }}</span>
+              {%- if p.sub %}<span class="cf-products__sub">{{ p.sub }}</span>{% endif -%}
+              {%- if p.external %}<span class="cf-products__ext" aria-hidden="true">↗</span>{% endif -%}
+            </a>
+          </li>
+        {% endif %}
       {% endfor %}
     </ul>
   </div>

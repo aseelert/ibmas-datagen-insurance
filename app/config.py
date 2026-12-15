@@ -94,9 +94,9 @@ class Settings(BaseSettings):
     # --- Oracle ---
     ORACLE_ENABLED: bool = False
     ORACLE_JDBC_URL: Optional[str] = None    # optional: jdbc:oracle:thin:@//host:1521/service; wins over ORACLE_CONNECTION_STRING
-    ORACLE_CONNECTION_STRING: str = "localhost:1521/XEPDB1"
+    ORACLE_CONNECTION_STRING: str = "localhost:1521/FREEPDB1"     # Oracle Database Free, as in the Docker demo and the replication demo
     ORACLE_USERNAME: str = "SYSTEM"
-    ORACLE_PASSWORD: str = "oracle"
+    ORACLE_PASSWORD: str = ""          # no built-in password: set the one of your database (the demos use their stack password)
     ORACLE_SCHEMA: str = "CDCDEMO"
     ORACLE_SCHEMA_PASSWORD: Optional[str] = None
     ORACLE_CUSTOMERS_TABLE: str = "ibmas_customers"

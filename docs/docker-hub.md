@@ -7,13 +7,14 @@ built from this repository only (see [Build it yourself](build.md)); the platfor
 
 | Tag | Platforms | What it is |
 |---|---|---|
-| `2.0.2`, `latest` | linux/amd64, linux/arm64 | The current application (Insurance Bublex), built from this repository on `python:3.15-slim` (Debian 13). Reads Flink through CMF (`CMF_URL`) or open source Flink (`FLINK_REST_URL`). `check-env` finds misspelled settings. Used by both platform repositories. |
+| `2.0.2`, `2.0`, `2`, `latest` | linux/amd64, linux/arm64 | The current application (Insurance Bublex), built from this repository on `python:3.15-slim` (Debian 13). Reads Flink through CMF (`CMF_URL`) or open source Flink (`FLINK_REST_URL`). `check-env` finds misspelled settings. Used by both platform repositories. |
 | `2.0.1` | linux/amd64, linux/arm64 | The same without `check-env`. |
 | `2.0.0` | linux/amd64, linux/arm64 | The same application on `python:3.13-slim`. |
 | `CFK-ORA-PG` | linux/amd64, linux/arm64 | Alias of `2.0.0`, kept for deployments that still name it (it was the amd64-only test tag on OpenShift). |
 | `1.2.0`, `1.1.0` | linux/amd64, linux/arm64 | The previous application from September 2026 (other variables, Oracle Instant Client inside). Do not use them with this documentation. |
 
-Pin a version (`2.0.2`) in anything you want to reproduce; `latest` moves with every release.
+All four tags of a row are the same image. Pin the full version (`2.0.2`) in anything you want to reproduce. `2.0` moves to every
+bug-fix release of 2.0, `2` to every release of 2, and `latest` to every release.
 
 ## Run
 
@@ -36,6 +37,26 @@ connection settings go to `/app/output`; mount a volume there to keep them. The 
 | `check-env` | Unknown (misspelled) settings and values it cannot read, in the environment or in `--file FILE`; exit code 1 when there is one |
 
 Example: `docker run --rm --env-file .env docker.io/aseelert/insurance-data-generator:2.0.2 validate`.
+
+## Settings
+
+The image reads its settings from the environment: `--env-file datagen.env` with Docker, a ConfigMap and a Secret on OpenShift.
+Without any setting it only makes CSV files to download. [`.env.example`](https://github.com/aseelert/ibmas-datagen-insurance/blob/main/.env.example)
+holds every setting with an example; copy it, keep what you need, and check the file before you start:
+
+```bash
+docker run --rm --env-file datagen.env docker.io/aseelert/insurance-data-generator:2.0.2 check-env
+```
+
+These are **start values**. Addresses, users, passwords, topics and the on/off switches can be changed later on the Connections
+page; a saved change wins over the environment until *Reset* (see [Configuration](configuration.md#connections-page-environment-first-changeable-in-the-ui)).
+Only the settings of the generator are listed here; the platform repositories have their own (`DATAGEN_TAG`, ports, profiles).
+
+**Default** is what the program uses when the setting is missing. Where `.env.example` suggests something else, the example
+follows the explanation. **local**, **docker** and **ocp** give the value for the generator on your computer, in the Docker
+all-in-one and on OpenShift.
+
+--8<-- "docs/snippets/settings.md"
 
 ## Health and release
 

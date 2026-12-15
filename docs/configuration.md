@@ -40,6 +40,8 @@ At start the generator writes the same finding as a warning (`unknown_setting`) 
 
 ## The variables
 
+The full table of every setting with its default is on [Docker image](docker-hub.md#settings). In short:
+
 `KAFKA_*`, `KAFKA_SCHEMA_REGISTRY_URL`, `POSTGRES_*` (+ `POSTGRES_ADMIN_*` for init), `ORACLE_*`, `CONNECT_URL`, `CMF_URL` or `FLINK_REST_URL`,
 the switches `POSTGRES_ENABLED`, `KAFKA_ENABLED`, `ORACLE_ENABLED` (default false) and `SCHEMA_REGISTRY_ENABLED`, `CONNECT_ENABLED`, `FLINK_ENABLED` (default true),
 `CMF_ENVIRONMENT`, `OPENSHIFT_CONSOLE_URL` (optional, makes the pod name in the top bar a link to the console), topic names (`CDC_*`; `CURATED_*`, `GOVERNANCE_TOPIC` and `AGGREGATE_TOPIC` keep their old names and point to silver customers/policies, silver violations and gold customer_kpis; `GOLD_SEGMENT_TOPIC`, `GOLD_MINUTE_TOPIC`), `STREAM_*`, `REALISTIC_DATA`, `MCP_WRITE`.
