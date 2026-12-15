@@ -1,5 +1,5 @@
 site_name: Insurance data generator
-site_description: Fake insurance customers and policies for Kafka, PostgreSQL and Oracle, with pipeline validation
+site_description: "Insurance Bublex: fake insurance customers and policies in English or German, with planted data quality defects, for Kafka, PostgreSQL and Oracle. Live pipeline validation, web UI, REST API and MCP, as a Docker image."
 site_url: https://aseelert.github.io/ibmas-datagen-insurance/
 repo_url: https://github.com/aseelert/ibmas-datagen-insurance
 repo_name: aseelert/ibmas-datagen-insurance
