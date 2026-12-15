@@ -46,7 +46,14 @@ theme = '''theme:
   font: {text: Inter, code: JetBrains Mono}
   icon: {repo: fontawesome/brands/github}
 '''
-s = re.sub(r"theme:\n(?:  .*\n|    .*\n|      .*\n)+", theme, s, count=1)
+def put(block, name, s):
+    """Replace the top-level block `name:` of mkdocs.yml, or add it when the file has none (a plain MkDocs site has no extra:)."""
+    s, n = re.subn(rf"^{name}:\n(?:  .*\n|    .*\n|      .*\n)+", block, s, count=1, flags=re.M)
+    if n == 0:
+        s = s.rstrip("\n") + "\n\n" + block
+    return s
+
+s = put(theme, "theme", s)
 repo_url = re.search(r"repo_url: (\S+)", s).group(1)
 streaming = '''    - name: Streaming via OpenShift
       sub: Confluent for Kubernetes
@@ -99,7 +106,7 @@ extra = f'''extra:
   products:
 {products}  header_links:
 {links}'''
-s = re.sub(r"extra:\n(?:  .*\n|    .*\n|      .*\n)+", extra, s, count=1)
+s = put(extra, "extra", s)
 s = s.replace("  - toc: {permalink: true}", "  - toc: {permalink: true, title: \"On this page:\"}")
 s = s.replace("edit_uri: edit/main/docs/\n", "")
 if not re.search(r"^extra_css:", s, re.M):          # the theme lives in this stylesheet; without the line the site is unstyled
