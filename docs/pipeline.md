@@ -9,6 +9,15 @@ the platform repositories, because they differ by platform:
 | Flink | Confluent Manager for Apache Flink (CMF), statements in the environment `insurance-demo` | open source Flink with the SQL client |
 | Validation of Flink | statements and their phase through CMF (`CMF_URL`) | not available: open source Flink has no statements API; the topics are still checked |
 
+## The path of the data
+
+--8<-- "docs/snippets/lineage-insurance.html"
+
+The purple numbers are the Flink SQL files of the OpenShift repository. The Docker repository runs the same logic in files
+`10`, `11`, `12` and `20`. Both sites show the SQL itself on their *Data lineage* page:
+[OpenShift](https://aseelert.github.io/ibmas-confluent-openshift/lineage/),
+[Docker](https://aseelert.github.io/ibmas-confluent-docker-all-in-one/lineage/).
+
 ## The rules
 
 Four rules decide whether a customer is clean: `missingmail`, `wrongmail`, `missingmarital`, `outofrangeage` (18 to 90). The

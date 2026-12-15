@@ -68,5 +68,7 @@ extra = f'''extra:
 s = re.sub(r"extra:\n(?:  .*\n|    .*\n|      .*\n)+", extra, s, count=1)
 s = s.replace("  - toc: {permalink: true}", "  - toc: {permalink: true, title: \"On this page:\"}")
 s = s.replace("edit_uri: edit/main/docs/\n", "")
+if not re.search(r"^extra_css:", s, re.M):          # the theme lives in this stylesheet; without the line the site is unstyled
+    s = s.replace("\nmarkdown_extensions:", "\nextra_css:\n  - stylesheets/extra.css\n\nmarkdown_extensions:", 1)
 p.write_text(s)
 print("applied to", repo)

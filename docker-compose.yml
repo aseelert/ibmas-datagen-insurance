@@ -1,6 +1,8 @@
 # Small test stack for developing the generator: Kafka (KRaft, 1 node), Schema Registry, PostgreSQL 18 with logical decoding,
-# and the generator itself, built from this checkout.
-#   docker compose up -d --build         then open http://localhost:8087
+# and the generator itself.
+#   docker compose up -d                 uses the published image from Docker Hub; then open http://localhost:8087
+#   DATAGEN_IMAGE=insurance-data-generator:dev docker compose up -d --build
+#                                        builds the generator from this checkout instead
 #   docker compose down -v               stop and remove the data
 # For the full streaming demo (Connect with Debezium, Flink, Control Center) use ibmas-confluent-docker-all-in-one.
 # Images come from ${REGISTRY} (default docker.io; mirror.gcr.io is a pull-through mirror of Docker Hub if you hit the pull limit).
@@ -41,7 +43,7 @@ services:
       retries: 20
   # creates the database insurance, the roles datagen and debezium, the tables and the publication (idempotent), then exits
   datagen-init:
-    image: ${DATAGEN_IMAGE:-insurance-data-generator:dev}
+    image: ${DATAGEN_IMAGE:-docker.io/aseelert/insurance-data-generator:2.0.0}
     build: .
     depends_on: {postgres: {condition: service_healthy}}
     command: ["init-db"]
@@ -59,7 +61,7 @@ services:
       KAFKA_MIN_ISR: 1
       PUBLIC_URL: http://localhost:8087
   datagen:
-    image: ${DATAGEN_IMAGE:-insurance-data-generator:dev}
+    image: ${DATAGEN_IMAGE:-docker.io/aseelert/insurance-data-generator:2.0.0}
     depends_on:
       datagen-init: {condition: service_completed_successfully}
       kafka: {condition: service_started}

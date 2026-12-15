@@ -69,7 +69,7 @@ markdown_extensions:
   - pymdownx.details
   - pymdownx.highlight: {anchor_linenums: true}
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  - pymdownx.snippets: {base_path: ["."], check_paths: true}
   - pymdownx.tabbed: {alternate_style: true}
   - pymdownx.superfences:
       custom_fences:
@@ -77,18 +77,20 @@ markdown_extensions:
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
 
+exclude_docs: |
+  snippets/
+
 nav:
   - Overview: index.md
-  - Get started:
-      - Quick start: quickstart.md
-      - Docker Hub image: docker-hub.md
-      - Build it yourself: build.md
-  - Use:
+  - What you need: requirements.md
+  - Start: quickstart.md
+  - Check that it works: verify.md
+  - Going deeper:
       - Using the application: user-guide.md
       - Configuration: configuration.md
+      - Docker Hub image: docker-hub.md
+      - Build it yourself: build.md
+      - Pipeline and Flink SQL: pipeline.md
       - Avro schemas: schemas.md
       - API, MCP and validation: api.md
-  - Platforms:
-      - Pipeline and Flink SQL: pipeline.md
-  - Reference:
       - Tests: testing.md
