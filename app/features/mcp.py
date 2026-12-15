@@ -19,7 +19,7 @@ from ..config import settings
 
 router = APIRouter()
 PROTOCOL = "2025-03-26"
-SERVER = {"name": "insurance-bublex", "version": "2.0.1"}
+SERVER = {"name": "insurance-bublex", "version": "2.0.2"}
 
 FLINK = [
     {"statement": "insurance-customers-postgres", "reads": "insurance.bronze.customers", "writes": "insurance.silver.customers",

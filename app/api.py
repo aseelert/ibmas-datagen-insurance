@@ -29,7 +29,7 @@ from .sinks.postgres import CUSTOMER_COLUMNS as CUSTOMER_COLS, POLICY_COLUMNS as
 logs.setup()
 log = structlog.get_logger()
 BASE = Path(__file__).parent
-app = FastAPI(title="Insurance Bublex API", version="2.0.1",
+app = FastAPI(title="Insurance Bublex API", version="2.0.2",
               description="Generates insurance customers and policies with controlled quality issues for PostgreSQL, Kafka and Oracle, "
                           "and validates the pipeline PostgreSQL -> Debezium -> Kafka -> Flink SQL.",
               docs_url="/swagger", redoc_url=None)

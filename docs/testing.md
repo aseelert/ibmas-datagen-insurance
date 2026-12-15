@@ -28,5 +28,34 @@ Known and not changed: the web page and the API have no login, so anyone who can
 is no longer sent to a changed address, see the connection settings).
 
 Not tested: Confluent Cloud against a real cluster (only the configuration checks and the client configuration are covered by unit
-tests), and the Oracle path after the Connections page was added (the Oracle sink code itself is unchanged).
+tests).
+
+## Live tests against Oracle
+
+`tests/test_oracle_live.py` runs against a real Oracle and is skipped unless `TEST_ORACLE_DSN` is set. It uses the database of
+the replication demo: Oracle Database Free `23.26.3.0` with ARCHIVELOG, FORCE LOGGING and AL32UTF8.
+
+```bash
+docker run -d --name oracle-free -p 1521:1521 -e ORACLE_PWD=<password> -e ORACLE_CHARACTERSET=AL32UTF8 \
+  -e ENABLE_ARCHIVELOG=true -e ENABLE_FORCE_LOGGING=true container-registry.oracle.com/database/free:23.26.3.0
+# wait for "DATABASE IS READY TO USE!" in docker logs oracle-free
+TEST_ORACLE_DSN=localhost:1521/FREEPDB1 TEST_ORACLE_PASSWORD=<password> pytest tests/test_oracle_live.py
+```
+
+The tests log in as `SYSTEM` (like the generator in that demo) and work in a schema of their own, which they drop at the end.
+They check:
+
+* the connection check before and after the first send;
+* the four tables `_EN` / `_DE`, created on the first send;
+* every policy with the id its customer really got, one per customer;
+* planted defects stored as NULL;
+* 3,000 German customers with umlauts within the byte length of the columns;
+* several batches in a row;
+* a streaming round to Oracle only;
+* a wrong password (ORA-01017);
+* a schema prepared by a DBA.
+
+Last run (December 2026, image 2.0.1 on Apple silicon): 9 of 9 passed. Also tested with the image in the configuration of
+the replication demo (`SYSTEM`, schema `cdcdemo`): generate and send 2,000 English and 1,000 German customers, and a
+streaming round. All policies had their customer.
 The current streaming SQL requires live CMF verification. Existing insurance output topics created by legacy KafkaTopic manifests need compatible Schema Registry subjects or a planned migration before starting these statements.

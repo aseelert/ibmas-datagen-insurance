@@ -19,22 +19,23 @@ This repository holds the code and is the only place where the image is built. T
 
 ```bash
 git clone https://github.com/aseelert/ibmas-datagen-insurance.git && cd ibmas-datagen-insurance
-docker compose up -d --build        # Kafka, Schema Registry, PostgreSQL 18 and the generator
+docker compose up -d                # Kafka, Schema Registry, PostgreSQL 18 and the generator (image from Docker Hub)
 open http://localhost:8087
 ```
 
 Run only the image against your own Kafka and PostgreSQL:
 
 ```bash
-cp .env.example .env                # addresses and passwords
-docker run -d -p 8087:8087 --env-file .env docker.io/aseelert/insurance-data-generator:2.0.1
+cp .env.example .env                # every setting, with examples for local, Docker and OpenShift
+docker run --rm --env-file .env docker.io/aseelert/insurance-data-generator:2.0.2 check-env   # typos and bad values
+docker run -d -p 8087:8087 --env-file .env docker.io/aseelert/insurance-data-generator:2.0.2
 ```
 
 ## Build
 
 ```bash
 scripts/build.sh                                 # local build for this machine
-scripts/build.sh --push --tag 2.0.1 --latest     # linux/amd64 + linux/arm64, pushed to Docker Hub
+scripts/build.sh --push --tag 2.0.2 --latest     # linux/amd64 + linux/arm64, pushed to Docker Hub
 pip install -r requirements-dev.txt && pytest    # tests, no services needed
 ```
 
