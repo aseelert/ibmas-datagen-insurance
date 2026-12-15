@@ -16,6 +16,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
 from ..config import settings
+from ..hosts import host_allowed
 
 router = APIRouter()
 PROTOCOL = "2025-03-26"
@@ -170,13 +171,14 @@ async def _handle(request: Request, msg: Any) -> dict | None:
 
 def _refuse(request: Request) -> Response | None:
     """A browser page of another site must not be able to start `run_round`: JSON only (this forces a CORS preflight, which the app never
-    answers) and, when the browser names an origin, it must be this host (also protects against DNS rebinding)."""
+    answers) and, when the browser names an origin, it must be this host and the Host name must be a known one
+    (ALLOWED_HOSTS and friends, see hosts.py): that is what stops DNS rebinding, where Origin and Host are the same attacker name."""
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
         return JSONResponse(_err(None, -32600, "Content-Type must be application/json"), status_code=415)
     origin = request.headers.get("origin")
     if origin:
         host = origin.split("://", 1)[-1].split("/")[0]
-        if host != request.headers.get("host", ""):
+        if host != request.headers.get("host", "") or not host_allowed(host):
             return JSONResponse(_err(None, -32600, "origin not allowed"), status_code=403)
     return None
 

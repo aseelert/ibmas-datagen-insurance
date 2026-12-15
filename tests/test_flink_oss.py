@@ -130,3 +130,60 @@ def test_pipeline_counts_do_not_call_flink_absent(oss):
     oss.setattr(pipeline, "kafka_counts", lambda topics: {t: (None, f"topic {t} does not exist") for t in topics})
     st = {s["id"]: s for s in pipeline.flow_counts()["stations"]}
     assert "Flink is not part of this setup" not in st["curated"]["reason"]
+
+
+def _stuck(started_ago):
+    start = (time.time() - started_ago) * 1000
+    return {"jobs": [{"jid": "j1", "name": "insurance-pipeline", "state": "RUNNING", "start-time": start,
+                      "tasks": {"running": 0, "scheduled": 14, "total": 14}}]}
+
+
+def test_running_job_with_scheduled_tasks_warns_then_fails_after_the_grace(oss):
+    for ago, want in ((30, "warn"), (validation.STATEMENT_GRACE + 60, "fail")):
+        oss.setattr(validation, "_http", lambda ago=ago: type("S", (), {"get": staticmethod(fake_get(_stuck(ago)))})())
+        c = validation.check_flink()[0]
+        assert c["status"] == want and "0 of 14 tasks" in c["detail"]
+        assert validation._statement([c], "customers", time.time())[0] == "down"      # reconcile does not call it running
+
+
+def test_probe_does_not_say_ready_when_no_task_runs(oss):
+    oss.setattr(probe, "_http", lambda cfg, url, **_: Resp(_stuck(30)) if url.endswith("/jobs/overview") else Resp(CLUSTER))
+    r = probe.probe_flink(settings)
+    assert r["stages"][-1]["status"] == "warn"
+
+
+def test_kafka_test_before_enabling_uses_the_registry_url_of_the_settings():
+    from app.config import Settings
+    cfg = Settings(KAFKA_ENABLED=False, KAFKA_MESSAGE_FORMAT="avro", KAFKA_SCHEMA_REGISTRY_URL="http://sr.example.com:8081")
+    r = probe.probe_kafka(cfg, force=True)
+    assert "needs a Schema Registry URL" not in str(r)
+    r = probe.probe_kafka(Settings(KAFKA_ENABLED=False, KAFKA_MESSAGE_FORMAT="avro", KAFKA_SCHEMA_REGISTRY_URL=""), force=True)
+    assert "needs a Schema Registry URL" in str(r)
+
+
+class FakeKafka:
+    enabled = True
+    def test_connection(self, registry=False): return True, "ok"
+    def broker_count(self): return 1
+    def canary_roundtrip(self): return True, "ok", 1.0
+
+    def __init__(self, policies): self.policies = policies
+
+    def describe_topics(self, topics):
+        return {t: {"exists": True, "partitions": 3, "replication_factor": 1, "min_isr": "1", "under_replicated": 0,
+                    "cleanup_policy": self.policies.get(t, "delete")} for t in topics}
+
+
+def test_topic_check_warns_on_the_wrong_cleanup_policy():
+    good = {settings.CURATED_CUSTOMER_TOPIC: "compact", settings.CURATED_POLICY_TOPIC: "compact", settings.AGGREGATE_TOPIC: "compact",
+            settings.GOLD_SEGMENT_TOPIC: "compact", settings.GOLD_MINUTE_TOPIC: "compact", settings.GOVERNANCE_TOPIC: "delete"}
+    def run(pol):
+        return {c["name"]: c for c in validation.check_kafka(FakeKafka(pol), canary=False)}
+    ok = run(good)
+    assert ok[f"topic.{settings.CURATED_CUSTOMER_TOPIC}"]["status"] == "pass"
+    assert ok[f"topic.{settings.GOVERNANCE_TOPIC}"]["status"] == "pass"
+    bad = run({**good, settings.CURATED_CUSTOMER_TOPIC: "delete", settings.GOVERNANCE_TOPIC: "compact"})
+    assert bad[f"topic.{settings.CURATED_CUSTOMER_TOPIC}"]["status"] == "warn"
+    assert "expected compact" in bad[f"topic.{settings.CURATED_CUSTOMER_TOPIC}"]["detail"]
+    assert bad[f"topic.{settings.GOVERNANCE_TOPIC}"]["status"] == "warn"
+    assert ok[f"topic.{settings.KAFKA_CUSTOMER_TOPIC}"]["status"] == "pass"       # bronze topics are not judged

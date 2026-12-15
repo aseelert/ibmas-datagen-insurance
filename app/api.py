@@ -23,6 +23,7 @@ from structlog.contextvars import bind_contextvars, clear_contextvars
 from .age_rule import out_of_range_sql
 from . import connections, kube, locales, logs, pg_admin, probe, schemas, service, validation
 from .config import settings
+from .hosts import host_allowed
 from .redact import mask_url, scrub
 from .features import analytics as f_analytics, cron as f_cron, history as f_history, pipeline as f_pipeline, schema_tools as f_schema_tools, mcp as f_mcp
 from .sinks.postgres import CUSTOMER_COLUMNS as CUSTOMER_COLS, POLICY_COLUMNS as POLICY_COLS, PostgresSink, connect as pg_connect
@@ -80,13 +81,19 @@ WRITING = ("POST", "PUT", "PATCH", "DELETE")
 async def same_site_writes_only(request: Request, call_next):
     """The app has no login, so a page of another site open in the same browser must not be able to start a round, create a
     database or change a setting. A browser names the page a request comes from (Origin): when that is not this host, a
-    writing request is refused. curl, scripts and the CLI send no Origin and are not affected. /mcp has its own guard."""
+    writing request is refused. The Host name must also be a known one (hosts.py), because after DNS rebinding Origin
+    and Host are both the attacker's name. curl, scripts and the CLI send no Origin and are not affected. /mcp has its own guard."""
     origin = request.headers.get("origin")
     if request.method in WRITING and origin and not request.url.path.startswith("/mcp"):
         asked = origin.split("://", 1)[-1].split("/")[0].lower()
         mine = {h.strip().lower() for h in (request.headers.get("host", ""), request.headers.get("x-forwarded-host", "")) if h.strip()}
         # A proxy may rewrite Host; the browser's own word that the request comes from this very page counts too (a page
         # cannot set Sec-Fetch-Site).
+        if not host_allowed(request.headers.get("host", "")):
+            # DNS rebinding: Origin and Host are the same attacker name, so the name itself must be one we know.
+            request.state.refusal = f"writing request for an unknown host name ({request.headers.get('host', '')[:80]})"
+            log.warning("request_refused_unknown_host", method=request.method, path=request.url.path, host=request.headers.get("host", "")[:120])
+            return JSONResponse({"detail": "This host name is not allowed. Add it to ALLOWED_HOSTS."}, status_code=403)
         if asked not in mine and request.headers.get("sec-fetch-site", "").lower() != "same-origin":
             request.state.refusal = f"writing request from another site ({origin[:80]})"
             log.warning("request_refused_other_site", method=request.method, path=request.url.path, origin=origin[:120])

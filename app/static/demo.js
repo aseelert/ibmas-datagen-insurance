@@ -44,16 +44,17 @@
     const cdc = usable('connect') && usable('kafka'), f = format(), avroOk = usable('schema_registry');
     const FILE = '<svg viewBox="0 0 24 24" fill="none" stroke="#4b5167" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.500h7.500L19 8v12.500H7z"/><path d="M14.500 3.500V8H19M10 12.500h6M10 16h6"/></svg>';
     $('dmTargets').innerHTML = `<div class="dm-t"><div class="svc-icon plogo">${FILE}</div>
-        <div class="grow"><b>CSV files</b><span>customers.csv, policies.csv and a ZIP</span></div><span class="tag" title="Every dataset is written as files first; the downloads appear after the run">always</span></div>` +
+        <div class="grow"><b>CSV files</b><span title="customers.csv, policies.csv and a ZIP"><i class="dm-sub">customers.csv, policies.csv and a ZIP</i></span></div><span class="tag" title="Every dataset is written as files first; the downloads appear after the run">always</span></div>` +
       TARGETS.map(([id, label]) => {
       const p = probe(id), ok = usable(id), on = chosen(id), down = !!p && p.state === 'down';
       const sub = !ok ? whyNot(id) : id === 'kafka' ? 'straight to the topics' : id === 'postgres' ? (cdc ? 'tables, then the change stream' : 'customers and policies') : 'customers and policies';
       const fmtSeg = id === 'kafka' && ok ? `<div class="seg" role="group" aria-label="Message format">${['json', 'avro'].map(x => `<button type="button" data-f="${x}" class="${f === x ? 'on' : ''}" aria-pressed="${f === x}" ${x === 'avro' && !avroOk ? 'disabled title="Avro needs the Schema Registry, which is not in use"' : ''}>${x === 'json' ? 'JSON' : 'Avro'}</button>`).join('')}</div>` : '';
       return `<div class="dm-t ${ok ? '' : down ? 'is-bad' : 'is-off'}"><div class="svc-icon plogo">${ICON[id] || ''}</div>
-        <div class="grow"><b>${esc(label)}</b><span title="${esc(p ? p.headline : '')}">${esc(sub)}</span></div>${fmtSeg}
+        <div class="grow"><b>${esc(label)}</b><span title="${esc(sub)}${p && p.headline ? ' · ' + esc(p.headline) : ''}"><i class="dm-sub">${esc(sub)}</i></span></div>${fmtSeg}
         ${ok ? `<label class="switch"><input type="checkbox" data-t="${id}" ${on ? 'checked' : ''} aria-label="Send to ${esc(label)}"></label>` : ''}
         ${p ? `<button type="button" class="icon-btn flat" data-cfg="${id}" title="Settings of ${esc(label)}: address and login" aria-label="Settings of ${esc(label)}">${GEAR}</button>` : ''}</div>`;
     }).join('');
+    $('dmFormatWarn').hidden = !(window.DATAGEN.kafkaDefaultFormat === 'avro' && usable('kafka') && chosen('kafka') && f === 'json');     // same warning as on Generate
     const list_ = Object.values(probes || {}), bad = list_.filter(x => x.state === 'down'), warn = list_.filter(x => x.state === 'attention'), good = list_.filter(x => x.state === 'ready');
     const h = $('dmHealth'); h.dataset.svc = (bad[0] || warn[0] || {}).service || '';
     h.className = 'pill ' + (!list_.length ? 'pill-checking' : bad.length ? 'pill-down' : warn.length ? 'pill-attention' : 'pill-ready');

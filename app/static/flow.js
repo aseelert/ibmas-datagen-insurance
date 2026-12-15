@@ -688,7 +688,7 @@ GROUP BY source_system, CAST(FLOOR(changed_at / 60000) AS BIGINT) * 60000`},
   const Flow = window.Flow = {
     /* r: the answer of POST /api/stream/run with `sample`; sinks: the targets of the round; again: the same round shown once more */
     push(r, sinks, httpError, again) {
-      const mine = lastRound = {r, sinks, httpError}; fail = {}; hideErrors(); draw();
+      const mine = lastRound = {r, sinks, httpError}; fail = {}; const rp = document.getElementById('flowReplay'); if (rp) rp.disabled = false; hideErrors(); draw();
       const note = document.getElementById('flowRound'), rows = (r && r.sample) || [];
       const problems = problemsOf(r, sinks, httpError);       // one per target that refused: {key, label, message, errors}
       const results = (r && r.results) || [];

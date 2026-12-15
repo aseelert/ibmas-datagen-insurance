@@ -12,7 +12,7 @@ import structlog
 
 from . import tls
 from .age_rule import out_of_range_sql
-from .probe import FLINK_NOT_STARTED, flink_jobs, flink_present, flink_statement, resolves
+from .probe import FLINK_NOT_STARTED, flink_job_status, flink_jobs, flink_present, flink_statement, resolves
 from .redact import mask_url
 from .config import settings
 from .sinks.kafka import KafkaSink, client_config
@@ -239,6 +239,9 @@ def check_kafka(kafka: KafkaSink | None = None, canary: bool = True) -> list[Che
               settings.CURATED_CUSTOMER_TOPIC: by_flink, settings.CURATED_POLICY_TOPIC: by_flink,
               settings.GOVERNANCE_TOPIC: by_flink, settings.AGGREGATE_TOPIC: by_flink,
               settings.GOLD_SEGMENT_TOPIC: by_flink, settings.GOLD_MINUTE_TOPIC: by_flink}
+    policies = {t: "compact" for t in (settings.CURATED_CUSTOMER_TOPIC, settings.CURATED_POLICY_TOPIC, settings.AGGREGATE_TOPIC,
+                                       settings.GOLD_SEGMENT_TOPIC, settings.GOLD_MINUTE_TOPIC)}
+    policies[settings.GOVERNANCE_TOPIC] = "delete"       # violations are events, not the latest state per key
     for t, d in kafka.describe_topics(list(topics)).items():
         if not d["exists"]:
             who = topics.get(t, "")
@@ -249,8 +252,14 @@ def check_kafka(kafka: KafkaSink | None = None, canary: bool = True) -> list[Che
             continue
         healthy = d["under_replicated"] == 0
         rf_ok = d["replication_factor"] >= min(3, nb)
-        out.append(_c(f"topic.{t}", "pass" if healthy and rf_ok else "warn",
-                      f"{d['partitions']} partitions, RF {d['replication_factor']}, min.isr {d['min_isr']}, under-replicated {d['under_replicated']}"))
+        want, have = policies.get(t), d.get("cleanup_policy")
+        policy_ok = not want or not have or want in have.split(",")      # an unknown policy is not judged
+        text = f"{d['partitions']} partitions, RF {d['replication_factor']}, min.isr {d['min_isr']}, under-replicated {d['under_replicated']}"
+        if want and have:
+            text += f", cleanup.policy {have}"
+        if not policy_ok:
+            text += f" (expected {want} for this topic)"
+        out.append(_c(f"topic.{t}", "pass" if healthy and rf_ok and policy_ok else "warn", text))
     if canary:
         ok, msg, ms = kafka.canary_roundtrip()
         out.append(_c("kafka.canary", "pass" if ok else "fail", msg + (f" in {ms:.0f} ms" if ok else "")))
@@ -334,7 +343,7 @@ def check_flink_oss() -> list[Check]:
         return [_c("flink.jobs", "fail", f"no Flink job with prefix {settings.FLINK_STATEMENT_PREFIX!r} (Docker: bin/demo flink)")]
     out = []
     for j in jobs:
-        status, why = flink_statement("INSERT", j["phase"])           # a job must keep running, like a streaming statement
+        status, why = flink_job_status(j, STATEMENT_GRACE)            # a job must keep running with all its tasks, like a streaming statement
         out.append(_c(f"flink.{j['name']}", {"ok": "pass"}.get(status, status),
                       f"job {j['state']}: {why}, {j['running']} of {j['total']} tasks running", created=j["started"], job=True))
     return out

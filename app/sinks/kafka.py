@@ -555,6 +555,7 @@ class KafkaSink:
             out[t] = {"exists": True, "partitions": len(parts),
                       "replication_factor": min((len(p.replicas) for p in parts.values()), default=0),
                       "min_isr": cfgs.get(t, {}).get("min.insync.replicas"),
+                      "cleanup_policy": cfgs.get(t, {}).get("cleanup.policy"),
                       "under_replicated": sum(1 for p in parts.values() if len(p.isrs) < len(p.replicas))}
         return out
 

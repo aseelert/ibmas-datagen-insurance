@@ -30,7 +30,7 @@ one lists what it needs:
 - **Laptop:** [what the Docker all-in-one demo needs](https://aseelert.github.io/ibmas-confluent-docker-all-in-one/requirements/).
   In short: Docker with 6 to 8 GB of memory for Docker and about 10 GB of disk.
 - **Cluster:** [what the OpenShift demo needs](https://aseelert.github.io/ibmas-confluent-openshift/requirements/).
-  In short: OpenShift 4.16 or newer with at least 3 worker nodes, a storage class, and cluster-admin for the operator
+  In short: OpenShift 4.15 to 4.22 with at least 3 worker nodes, a storage class, and cluster-admin for the operator
   install.
 
 ## To build the image yourself

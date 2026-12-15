@@ -322,7 +322,9 @@ def _masked(url: str) -> bool:
     """True when the credentials in a URL are the *** that describe() shows in place of the real ones."""
     try:
         parts = urlsplit(url)
-        return parts.password == "***" or (parts.password is None and parts.username == "***")
+        userinfo = parts.netloc.rpartition("@")[0]
+        user, colon, password = userinfo.partition(":")
+        return password == "***" or (not colon and user == "***")
     except ValueError:
         return False
 
