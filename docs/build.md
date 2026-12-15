@@ -19,15 +19,16 @@ IMAGE=insurance-data-generator scripts/build.sh --tag test
 Nothing is pushed. To run what you built, use it in the compose file of this repository (`DATAGEN_IMAGE=insurance-data-generator:test
 docker compose up -d`) or in one of the platform repositories (both read the image name from a variable).
 
-`docker compose up -d --build` in this repository also builds the image, as `insurance-data-generator:dev`.
+To build and run your working copy in one step: `DATAGEN_IMAGE=insurance-data-generator:dev docker compose up -d --build`. Without
+`DATAGEN_IMAGE`, `--build` would tag the build with the Docker Hub name and hide the published image on this machine.
 
 ## Multi-platform build and push
 
 ```bash
 docker login
-scripts/build.sh --push --tag 2.0.1              # linux/amd64 and linux/arm64, pushes IMAGE:2.0.1
-scripts/build.sh --push --tag 2.0.1 --latest     # also moves IMAGE:latest
-IMAGE=quay.io/you/insurance-data-generator scripts/build.sh --push --tag 2.0.1
+scripts/build.sh --push --tag 2.0.2              # linux/amd64 and linux/arm64, pushes IMAGE:2.0.2
+scripts/build.sh --push --tag 2.0.2 --latest     # also moves IMAGE:latest
+IMAGE=quay.io/you/insurance-data-generator scripts/build.sh --push --tag 2.0.2
 ```
 
 The first `--push` creates a Buildx builder named `datagen-builder` (driver `docker-container`), because the default builder cannot
@@ -51,9 +52,9 @@ The solution guide ("Confluent Platform on OpenShift", one HTML file) lives in t
 ## Release checklist
 
 1. `pytest` passes.
-2. `docker compose up -d --build`, one streaming round and `docker compose exec datagen python -m app.cli validate` pass
+2. `DATAGEN_IMAGE=insurance-data-generator:dev docker compose up -d --build`, `check-env`, one streaming round and `docker compose exec datagen python -m app.cli validate` pass
    (see [Quick start](quickstart.md)).
-3. `scripts/build.sh --push --tag X.Y.Z --latest`.
+3. `scripts/build.sh --push --tag X.Y.Z --latest`. Always a new tag: never push a released tag again, a pulled copy would not change.
 4. Update the tag in the platform repositories (`DATAGEN_TAG` in ibmas-confluent-docker-all-in-one, the `image:` in
    `datagen/insurance/openshift/datagen.yaml` of ibmas-confluent-openshift) and the tag table on [Docker Hub image](docker-hub.md).
 5. Paste `DOCKER_HUB.md` into the Docker Hub description.

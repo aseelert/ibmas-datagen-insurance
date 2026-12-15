@@ -1,6 +1,42 @@
 # Configuration
 
-Every setting is an environment variable. `.env.example` lists them with a comment each; copy it to `.env` for a local run or pass it with `docker run --env-file .env`.
+Every setting is an environment variable. [`.env.example`](https://github.com/aseelert/ibmas-datagen-insurance/blob/main/.env.example)
+lists **all** of them, with a comment each and the value for a local run, the Docker all-in-one (`[docker]`) and OpenShift
+(`[ocp]`) where they differ. Copy it to `.env` for a local run or to `datagen.env` for `docker run --env-file datagen.env`.
+A test keeps the file complete: a new setting without a line in `.env.example` fails the build.
+
+## Check your settings before you start
+
+The generator ignores names it does not know, so `KAFKA_BOOTSTRAP_SERVER` (without the S) would silently leave the default
+`localhost:9092` in place. `check-env` finds that:
+
+| Where | Command |
+|---|---|
+| an env file, with Docker | `docker run --rm --env-file datagen.env docker.io/aseelert/insurance-data-generator:2.0.2 check-env` |
+| an env file, local Python | `python -m app.cli check-env --file .env` |
+| the Docker all-in-one | `bin/demo check-env` |
+| OpenShift, the running pod | `oc exec deploy/insurance-datagen -- python -m app.cli check-env` |
+
+It reports names it does not know (with the closest known name), values it cannot read (a word where a number belongs),
+names set twice, and a `# comment` after a value. Exit code 0 means all is well, 1 means there is a problem.
+An env file is checked strictly: every name in it must be a setting. The environment of a container also holds `PATH`, `HOME`
+and the service variables Kubernetes adds (`KAFKA_SERVICE_HOST`, ...); there only names that look like a setting are reported.
+At start the generator writes the same finding as a warning (`unknown_setting`) to its log.
+
+!!! note "The environment is the start value, the Connections page can change it"
+    Connection settings saved on the Connections page go to `<OUTPUT_DIR>/connections.json` and win over the environment
+    until you press **Reset** there (see the next sections). So after a change in the UI the env file no longer tells the
+    whole story. `check-env` in the running container says which settings the page overrides, which environment values are
+    therefore not in use, and whether a stored value is no longer valid:
+
+    ```text
+    OK    36 known settings set in the environment
+    OK    saved on the Connections page, wins over the environment: KAFKA_BOOTSTRAP_SERVERS
+    OK    so these environment values are not in use: KAFKA_BOOTSTRAP_SERVERS (Reset on the page goes back to them)
+    OK    no unknown settings, every value is valid
+    ```
+
+    With `ALLOW_UI_CONNECTIONS=false` the page is read-only and the environment is the only source.
 
 ## The variables
 

@@ -10,7 +10,7 @@ Debezium, Kafka, Flink SQL, silver and gold. Web page, REST API and MCP server o
 ## Try it: one command, no settings
 
 ```bash
-docker run -d --name insurance-datagen -p 8087:8087 aseelert/insurance-data-generator:2.0.1
+docker run -d --name insurance-datagen -p 8087:8087 aseelert/insurance-data-generator:2.0.2
 ```
 
 Open http://localhost:8087, pick a size and press **Generate**. Without a database or Kafka configured, you get CSV files
@@ -40,15 +40,24 @@ STREAM_SINKS=postgres,kafka
 ```
 
 ```bash
-docker run -d --name insurance-datagen -p 8087:8087 --env-file datagen.env aseelert/insurance-data-generator:2.0.1
+docker run -d --name insurance-datagen -p 8087:8087 --env-file datagen.env aseelert/insurance-data-generator:2.0.2
 ```
 
 Optional, so the page and the checks also see the rest of the pipeline (read only):
 
 ```bash
-CONNECT_URL=http://connect.example.com:8083                     # Debezium on Kafka Connect
-CMF_URL=http://cmf-service.confluent.svc.cluster.local:80       # Flink through Confluent Manager for Flink (OpenShift), or
-FLINK_REST_URL=http://flink-jobmanager:8081                     # open source Flink, its JobManager (Docker)
+# Debezium on Kafka Connect
+CONNECT_URL=http://connect.example.com:8083
+# Flink, ONE of the two: Confluent Manager for Flink (OpenShift) ...
+CMF_URL=http://cmf-service.confluent.svc.cluster.local:80
+# ... or open source Flink, its JobManager (Docker)
+#FLINK_REST_URL=http://flink-jobmanager:8081
+```
+
+Before you start, check the file. A misspelled name would otherwise be ignored without a word:
+
+```bash
+docker run --rm --env-file datagen.env aseelert/insurance-data-generator:2.0.2 check-env
 ```
 
 Every setting: [Configuration](https://aseelert.github.io/ibmas-datagen-insurance/configuration/).
@@ -73,14 +82,16 @@ The image runs the web application by default (`serve`). Other commands go after
 | `stream` | sends one round of new customers and updates |
 | `validate` | checks the whole pipeline and prints PASS / FAIL per check |
 | `schemas register` | registers the Avro schemas in Schema Registry |
+| `check-env` | lists unknown (misspelled) settings and values it cannot read; exit code 1 when there is one |
 
-Example: `docker run --rm --env-file datagen.env aseelert/insurance-data-generator:2.0.1 validate`
+Example: `docker run --rm --env-file datagen.env aseelert/insurance-data-generator:2.0.2 validate`
 
 ## Tags
 
 | Tag | Platforms | |
 |---|---|---|
-| `2.0.1`, `latest` | linux/amd64, linux/arm64 | current version: Python 3.15 on Debian 13; sees Flink through CMF or open source Flink |
+| `2.0.2`, `latest` | linux/amd64, linux/arm64 | current version: Python 3.15 on Debian 13; sees Flink through CMF or open source Flink; `check-env` finds misspelled settings |
+| `2.0.1` | linux/amd64, linux/arm64 | the same without `check-env` |
 | `2.0.0` | linux/amd64, linux/arm64 | same application on Python 3.13 |
 | `CFK-ORA-PG` | linux/amd64, linux/arm64 | same image as 2.0.0 (old name) |
 | `1.2.0`, `1.1.0` | linux/amd64, linux/arm64 | previous version (September 2026) |

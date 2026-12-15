@@ -2,8 +2,8 @@
 # Build the image of the insurance data generator, optionally for several platforms and pushed to a registry.
 #
 #   scripts/build.sh                          build for this machine and load it into the local Docker (no push)
-#   scripts/build.sh --push --tag 2.0.1       build linux/amd64 + linux/arm64 and push IMAGE:2.0.1 (needs docker login)
-#   scripts/build.sh --push --tag 2.0.1 --latest   also move IMAGE:latest to this build
+#   scripts/build.sh --push --tag 2.0.2       build linux/amd64 + linux/arm64 and push IMAGE:2.0.2 (needs docker login)
+#   scripts/build.sh --push --tag 2.0.2 --latest   also move IMAGE:latest to this build
 #
 # Options and variables:
 #   --tag T          image tag (default: TAG or "dev")

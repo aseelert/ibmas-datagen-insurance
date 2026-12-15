@@ -16,7 +16,7 @@ import psycopg
 import structlog
 from psycopg import sql
 
-from . import logs, service, validation
+from . import envcheck, logs, service, validation
 from .config import settings
 from .sinks import postgres as pgmod
 
@@ -138,17 +138,36 @@ def serve() -> int:
     return 0
 
 
+def check_env(path: str | None) -> int:
+    """Unknown names (typos) and invalid values in an env file or in the environment. Exit 1 when there is one."""
+    try:
+        errors, notes = envcheck.check(path)
+    except OSError as e:
+        print(f"cannot read {path}: {e}", file=sys.stderr)
+        return 2
+    for line in errors:
+        print(f"FAIL  {line}")
+    for line in notes:
+        print(f"OK    {line}")
+    print("OK    no unknown settings, every value is valid" if not errors else f"{len(errors)} problem(s): see .env.example for every setting")
+    return 1 if errors else 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["init-db", "stream", "validate", "serve", "schemas"], nargs="?", default="serve")
+    p.add_argument("command", choices=["init-db", "stream", "validate", "serve", "schemas", "check-env"], nargs="?", default="serve")
     p.add_argument("action", choices=["register", "export"], nargs="?", help="schemas: register the missing subjects, or export the .avsc files")
     p.add_argument("--dir", default="schemas", help="schemas export: the directory for the .avsc files (default schemas)")
     p.add_argument("--loop", action="store_true", help="stream: repeat every STREAM_INTERVAL_SECONDS for STREAM_DURATION_SECONDS")
     p.add_argument("--interval", type=int, help="stream: seconds between rounds (implies --loop)")
     p.add_argument("--duration", type=int, help="stream: total seconds of one run")
+    p.add_argument("--file", help="check-env: the env file to check (default: the environment of this process)")
     p.add_argument("--no-canary", action="store_true", help="validate: strictly read-only, do not write the round-trip message")
     a = p.parse_args()
+    if a.command == "check-env":
+        return check_env(a.file)
     logs.setup()                             # the same log lines as the web application
+    envcheck.warn_unknown(log)               # a misspelled name would otherwise be ignored without a word
     if a.command != "serve":                 # serve writes its own start-up block
         start_line(a.command, a.action)
     if a.command == "stream":
