@@ -1,4 +1,4 @@
-# Insurance data generator
+# Insurance Bublex, the insurance data generator
 
 Fake insurance **customers** and **policies** for streaming demos, in English or German, with a few deliberate mistakes in
 them (missing or malformed e-mail, missing marital status, age out of range). The generator writes them to **PostgreSQL**
@@ -54,13 +54,27 @@ CMF_URL=http://cmf-service.confluent.svc.cluster.local:80
 #FLINK_REST_URL=http://flink-jobmanager:8081
 ```
 
+Oracle as a third target (Oracle Database Free or any Oracle with a service name). Logged in as `SYSTEM`, the generator
+creates the schema user when it is missing:
+
+```bash
+ORACLE_ENABLED=true
+ORACLE_CONNECTION_STRING=oracle.example.com:1521/FREEPDB1
+ORACLE_USERNAME=SYSTEM
+ORACLE_PASSWORD=change-me
+ORACLE_SCHEMA=cdcdemo
+ORACLE_SCHEMA_PASSWORD=change-me
+STREAM_SINKS=postgres,kafka,oracle
+```
+
 Before you start, check the file. A misspelled name would otherwise be ignored without a word:
 
 ```bash
 docker run --rm --env-file datagen.env aseelert/insurance-data-generator:2.0.2 check-env
 ```
 
-Every setting: [Configuration](https://aseelert.github.io/ibmas-datagen-insurance/configuration/).
+The file holds start values: addresses, users, passwords and the switches can be changed later on the Connections page of the
+app. Every setting with its default: [Settings](https://aseelert.github.io/ibmas-datagen-insurance/docker-hub/#settings).
 
 ## The whole streaming demo
 
@@ -96,4 +110,7 @@ Example: `docker run --rm --env-file datagen.env aseelert/insurance-data-generat
 | `CFK-ORA-PG` | linux/amd64, linux/arm64 | same image as 2.0.0 (old name) |
 | `1.2.0`, `1.1.0` | linux/amd64, linux/arm64 | previous version (September 2026) |
 
+All four tags of the first row are the same image: pin `2.0.2` to stay exactly there, `2.0` or `2` to get fixes.
+
+Port 8087, generated files and saved connections in `/app/output` (mount a volume to keep them), health at `/healthz`.
 Runs as a non-root user with any user ID (fits OpenShift's restricted policy). The web page has no login: use it in a lab.
