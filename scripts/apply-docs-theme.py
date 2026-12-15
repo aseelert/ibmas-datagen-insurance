@@ -2,9 +2,11 @@
 into another repository and set its mkdocs.yml theme and extra blocks:
     python3 scripts/apply-docs-theme.py ../ibmas-confluent-openshift "Platform 8.4.1 (CFK 3.4.1)" openshift
     python3 scripts/apply-docs-theme.py ../bublex auto bublex
-The last argument names the current site: openshift, docker, datagen or bublex. It sets the brand in the header and the logo
-(overrides/partials/icons/<site>.svg, copied to docs/assets/logo.svg). The three streaming sites share one row of site tabs;
-Bublex has its own tab first and the streaming sites after a spacer. A version of "auto" leaves the label to a hook of the
+The last argument names the site, a key of SITES below. It sets the brand in the header and the logo
+(overrides/partials/icons/<site>.svg, copied to docs/assets/logo.svg).
+- A family site (family: True) shares the row of streaming site tabs and the streaming header links.
+- A standalone site (Bublex) has its own tab first, then a spacer and the family, and only its own header links.
+To add a site, draw its icon and add one entry to SITES. A version of "auto" leaves the label to a hook of the
 repository (Bublex reads it from frontend/package.json)."""
 import pathlib, re, shutil, sys
 kit = pathlib.Path(__file__).resolve().parent.parent
@@ -14,8 +16,18 @@ if repo.resolve() != kit:                      # this repository already holds t
     f = "docs/stylesheets/extra.css"
     (repo / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(kit / f, repo / f)
 (repo / "docs/assets").mkdir(parents=True, exist_ok=True)       # every site has its own logo, in the same style
+SITES = {
+    # name: header brand; sub/url: its tab on standalone sites; releases: add a "Releases" header link
+    "openshift": {"name": "Streaming via OpenShift", "family": True},
+    "docker": {"name": "Streaming Local", "family": True},
+    "datagen": {"name": "Insurance Bublex", "family": True},
+    "bublex": {"name": "Bublex", "sub": "notes for account teams", "url": "https://aseelert.github.io/bublex/", "releases": True},
+}
+if product not in SITES:
+    sys.exit(f"unknown site {product!r}: add it to SITES in {pathlib.Path(__file__).name} and draw overrides/partials/icons/{product}.svg")
+site = SITES[product]
+brand = site["name"]
 shutil.copy(kit / "overrides/partials/icons" / f"{product}.svg", repo / "docs/assets/logo.svg")
-brand = {"openshift": "Streaming via OpenShift", "docker": "Streaming Local", "datagen": "Insurance Bublex", "bublex": "Bublex"}[product]
 p = repo / "mkdocs.yml"; s = p.read_text()
 theme = '''theme:
   name: material
@@ -49,12 +61,14 @@ theme = '''theme:
 def put(block, name, s):
     """Replace the top-level block `name:` of mkdocs.yml, or add it when the file has none (a plain MkDocs site has no extra:)."""
     s, n = re.subn(rf"^{name}:\n(?:  .*\n|    .*\n|      .*\n)+", block, s, count=1, flags=re.M)
-    if n == 0:
-        s = s.rstrip("\n") + "\n\n" + block
+    if n == 0:                                    # add it before nav: (or at the end), so nav stays the last block
+        m = re.search(r"^nav:", s, flags=re.M)
+        s = s[:m.start()] + block + "\n" + s[m.start():] if m else s.rstrip("\n") + "\n\n" + block
     return s
 
 s = put(theme, "theme", s)
-repo_url = re.search(r"repo_url: (\S+)", s).group(1)
+m = re.search(r"^repo_url: (\S+)", s, flags=re.M)
+repo_url = m.group(1) if m else None                # a repository not on GitHub yet gets no GitHub link
 streaming = '''    - name: Streaming via OpenShift
       sub: Confluent for Kubernetes
       id: openshift
@@ -69,43 +83,40 @@ datagen = '''    - name: Insurance Bublex
       id: datagen
       url: https://aseelert.github.io/ibmas-datagen-insurance/
 '''
-if product == "bublex":
-    products = '''    - name: Bublex
-      sub: notes for account teams
-      id: bublex
-      url: https://aseelert.github.io/bublex/
-    - spacer: true
-''' + streaming + datagen
-    links = f'''    - name: GitHub
+github = f'''    - name: GitHub
       url: {repo_url}
       icon: github
-    - name: Releases
-      url: {repo_url}/releases
-'''
-else:
+''' if repo_url else ""
+if site.get("family"):
     products = streaming + "    - spacer: true\n" + datagen + '''    - name: Docker Hub image
       url: https://hub.docker.com/r/aseelert/insurance-data-generator
       icon: docker
       external: true
 '''
-    links = f'''    - name: GitHub
-      url: {repo_url}
-      icon: github
-    - name: Docker Hub
+    links = github + '''    - name: Docker Hub
       url: https://hub.docker.com/r/aseelert/insurance-data-generator
       icon: docker
     - name: cp-all-in-one
       url: https://github.com/confluentinc/cp-all-in-one
       logo: docker
 '''
+else:
+    products = f'''    - name: {brand}
+      sub: {site["sub"]}
+      id: {product}
+      url: {site["url"]}
+    - spacer: true
+''' + streaming + datagen
+    links = github + (f'''    - name: Releases
+      url: {repo_url}/releases
+''' if site.get("releases") and repo_url else "")
 extra = f'''extra:
   brand: {brand}
   product: {product}
   version: "{version}"
   generator: false
   products:
-{products}  header_links:
-{links}'''
+{products}''' + (f"  header_links:\n{links}" if links else "")
 s = put(extra, "extra", s)
 s = s.replace("  - toc: {permalink: true}", "  - toc: {permalink: true, title: \"On this page:\"}")
 s = s.replace("edit_uri: edit/main/docs/\n", "")
