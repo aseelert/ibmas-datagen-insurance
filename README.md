@@ -27,7 +27,7 @@ Run only the image against your own Kafka and PostgreSQL:
 
 ```bash
 cp .env.example .env                # addresses and passwords
-docker run -d -p 8087:8087 --env-file .env docker.io/aseelert/insurance-data-generator:CFK-ORA-PG
+docker run -d -p 8087:8087 --env-file .env docker.io/aseelert/insurance-data-generator:2.0.0
 ```
 
 ## Build

@@ -46,7 +46,7 @@ When Kafka and PostgreSQL already run somewhere, start just the container and gi
 ```bash
 cp .env.example .env        # fill in the addresses and passwords
 docker run -d --name insurance-datagen -p 8087:8087 --env-file .env \
-  -v insurance-datagen-output:/app/output docker.io/aseelert/insurance-data-generator:CFK-ORA-PG
+  -v insurance-datagen-output:/app/output docker.io/aseelert/insurance-data-generator:2.0.0
 ```
 
 Inside a container `localhost` is the container itself. Use the host name of the service, or `host.docker.internal` for a port on
