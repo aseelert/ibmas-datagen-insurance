@@ -25,7 +25,7 @@ Every tool calls the matching REST route of the app in process, so it answers li
 
 ## Debezium objects in PostgreSQL (`GET /api/cdc`)
 
-`dbz_insurance` (publication) and `debezium_insurance` (replication slot) are internal CDC objects, not data tables: the publication lists the tables whose changes PostgreSQL announces, the slot is Debezium's bookmark in the write-ahead log. Click **Debezium** in the flow picture to see both as tables, with the tables in the publication and the WAL a slot holds back. Details and the risk of an unused slot: `docs/DATA-MODEL.md`.
+`dbz_insurance` (publication) and `debezium_insurance` (replication slot) are internal CDC objects, not data tables: the publication lists the tables whose changes PostgreSQL announces, the slot is Debezium's bookmark in the write-ahead log. Click **Debezium** in the flow picture to see both as tables, with the tables in the publication and the WAL a slot holds back. Details and the risk of an unused slot: the [data model page of the OpenShift site](https://aseelert.github.io/ibmas-confluent-openshift/DATA-MODEL/).
 
 
 ## Validation

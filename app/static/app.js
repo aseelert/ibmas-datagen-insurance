@@ -76,7 +76,7 @@ function route() {
   const h = location.hash.slice(1);
   const view = VIEWS.includes(h) ? h : h.startsWith('g-') ? 'guide' : mode === 'demo' ? 'demo' : 'connections';
   if (mode === 'demo' && !DEMO_VIEWS.includes(view)) setMode('expert');
-  $('drawer').hidden = true; if (!$('dlg').hidden) closeDlg(false);     // an open question is answered "no", never left waiting
+  closeDrawer(); if (!$('dlg').hidden) closeDlg(false);     // an open question is answered "no", never left waiting
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + view));
   document.querySelectorAll('#nav a[data-view]').forEach(a => a.classList.toggle('on', a.dataset.view === view));
   document.title = VIEW_TITLE[view] + ' · Insurance Bublex';
@@ -91,14 +91,21 @@ window.addEventListener('hashchange', route);
 /* ---- dialogs: confirm, record, details ---------------------------------------------------------------------------------- */
 let dlgDone = null;
 let dlgOpener = null;                               // the element that had focus: it gets it back when the dialog closes
+/* While a dialog or the editor is open, everything behind it is inert, so Tab and screen readers stay inside the panel. */
+function syncModal() {
+  const dlgOpen = !$('dlg').hidden, drawerOpen = !$('drawer').hidden;
+  document.querySelector('.app').inert = dlgOpen || drawerOpen;
+  $('drawer').inert = dlgOpen;
+}
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 function openDlg({title, sub = '', body = '', foot = '', size = ''}) {
   if ($('dlg').hidden) dlgOpener = document.activeElement;
   $('dlgTitle').textContent = title; $('dlgSub').textContent = sub;
   $('dlgBody').innerHTML = body; $('dlgFoot').innerHTML = foot;
-  $('dlgPanel').className = 'modal-panel ' + size; $('dlg').hidden = false;
+  $('dlgPanel').className = 'modal-panel ' + size; $('dlg').hidden = false; syncModal();
   const first = $('dlgFoot').querySelector('.btn-primary') || $('dlg').querySelector('button'); if (first) first.focus();
 }
-function closeDlg(answer = false) { $('dlg').hidden = true; if (dlgOpener && dlgOpener.isConnected && dlgOpener !== document.body) { try { dlgOpener.focus(); } catch (e) { /* element gone */ } } dlgOpener = null; if (dlgDone) { const f = dlgDone; dlgDone = null; f(answer); } }
+function closeDlg(answer = false) { $('dlg').hidden = true; syncModal(); if (dlgOpener && dlgOpener.isConnected && dlgOpener !== document.body) { try { dlgOpener.focus(); } catch (e) { /* element gone */ } } dlgOpener = null; if (dlgDone) { const f = dlgDone; dlgDone = null; f(answer); } }
 /* A question with two answers. Replaces the browser's own confirm box. */
 function ask({title, text, ok = 'OK', danger = false}) {
   return new Promise(resolve => {
@@ -112,6 +119,19 @@ $('dlg').addEventListener('click', e => {
   if (e.target.closest('[data-dlg-close]')) closeDlg(false);
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Tab') {                               // keep Tab and Shift+Tab inside the open panel
+    const panel = !$('dlg').hidden ? $('dlgPanel') : !$('drawer').hidden ? $('drawer').querySelector('.modal-panel') : null; if (!panel) return;
+    const items = [...panel.querySelectorAll(FOCUSABLE)].filter(x => x.offsetParent !== null || x === document.activeElement);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (!panel.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    return;
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-row],[data-log],[data-run],[data-node]')) {
+    e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', {bubbles: true})); return;     // rows, bars and flow nodes open on Enter and Space like on a click
+  }
   if (e.key !== 'Escape') return;
   if (!$('dlg').hidden) closeDlg(false); else if (!$('drawer').hidden) closeDrawer();
 });
@@ -165,9 +185,9 @@ function serviceCard(svc) {
     : !conn.editable ? 'Set by the environment. Changing it here is switched off in this deployment.'
     : on ? `Switch ${svc.label} off: this page and the API stop using it.` : `Switch ${svc.label} on.`;
   const toggle = svc.enabled_key ? `<label class="switch svc-switch ${on ? '' : 'is-off'}" title="${esc(why)}"><input type="checkbox" class="svc-toggle" ${on ? 'checked' : ''} ${blocked.length || !conn.editable ? 'disabled' : ''} aria-label="${esc(svc.label)} on or off"><span>${on ? 'On' : 'Off'}</span></label>` : '';
-  return `<article class="card svc s-${state}${on ? '' : ' is-off'}" data-svc="${svc.id}" tabindex="0" role="button" aria-label="${esc(svc.label)}: open settings">
+  return `<article class="card svc s-${state}${on ? '' : ' is-off'}" data-svc="${svc.id}">
     <div class="svc-top"><div class="svc-icon plogo">${ICON[svc.id] || ''}</div>
-      <div class="grow"><h3>${esc(svc.label)}${p && p.facts.flavor_label && svc.id === 'kafka' ? ` <span class="tag">${esc(p.facts.flavor_label)}</span>` : ''}${INFO_ONLY[svc.id] ? ` <span class="tag">${INFO_ONLY[svc.id]}</span>` : ''}</h3><p class="svc-role">${esc(svc.role)}</p></div>
+      <div class="grow"><h3><button type="button" class="svc-open" data-act="edit" title="Open the settings of ${esc(svc.label)}">${esc(svc.label)}</button>${p && p.facts.flavor_label && svc.id === 'kafka' ? ` <span class="tag">${esc(p.facts.flavor_label)}</span>` : ''}${INFO_ONLY[svc.id] ? ` <span class="tag">${INFO_ONLY[svc.id]}</span>` : ''}</h3><p class="svc-role">${esc(svc.role)}</p></div>
       <span class="pill pill-${state}">${esc(!p ? 'Checking' : state === 'disabled' && blocked.length ? 'Off with ' + blocked.join(', ') : stateLabel(p))}</span></div>
     <div class="svc-target"><span class="mono" title="${esc(target)}">${esc(target || 'no address set')}</span><span class="tag ${srcCls ? 'tag-' + srcCls : ''}">${srcTxt}</span>${toggle}</div>
     ${stepper(p)}
@@ -230,7 +250,7 @@ function renderFlow() {
     const sub = s === 'down' ? (DOWN_LABEL[(p.stages.find(x => x.status === 'fail') || {}).id] || 'not working').toLowerCase()
       : s === 'off' && p && p.state === 'disabled' ? (blocked.length ? 'off with ' + blocked[0] : 'switched off') : NODE_TEXT[s];
     const icon = logoSvg(n.id === 'gen' ? 'bolt' : BRAND[n.id], 'class="fn-i" x="9" y="17" width="22" height="22"');
-    return `<g class="fn fn-${s}${INFO_ONLY[n.id] ? ' fn-info' : ''}" data-node="${n.id}" transform="translate(${n.x} ${n.y})"><title>${esc(p ? p.headline : n.t)}</title><rect width="${FLOW.w}" height="${FLOW.h}" rx="16"/>${icon}<text class="fn-t" x="35" y="25">${n.t}</text><text class="fn-s" x="35" y="41">${esc(sub)}</text></g>`;
+    return `<g role="button" tabindex="0" class="fn fn-${s}${INFO_ONLY[n.id] ? ' fn-info' : ''}" data-node="${n.id}" transform="translate(${n.x} ${n.y})"><title>${esc(p ? p.headline : n.t)}</title><rect width="${FLOW.w}" height="${FLOW.h}" rx="16"/>${icon}<text class="fn-t" x="35" y="25">${n.t}</text><text class="fn-s" x="35" y="41">${esc(sub)}</text></g>`;
   }).join('');
   box.innerHTML = `<svg viewBox="0 0 652 236" role="img" aria-label="Data flow from the generator to PostgreSQL, Kafka, Oracle and Flink with the state of every step">${edges}<text class="fl" x="244" y="111" text-anchor="middle">direct</text>${nodes}</svg>`;
 }
@@ -309,7 +329,6 @@ async function toggleService(id, on) {
 ['svcGrid', 'infoGrid'].forEach(g => {
   $(g).addEventListener('change', e => { if (e.target.classList.contains('svc-toggle')) toggleService(e.target.closest('.svc').dataset.svc, e.target.checked); });
   $(g).addEventListener('click', cardAction);
-  $(g).addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('svc')) cardAction(e); });
 });
 
 /* ---- connection editor (modal with tabs) --------------------------------------------------------------------------------- */
@@ -385,7 +404,7 @@ function applyFlavor(flavor, withPreset) {
   document.querySelectorAll('#drawerBody [data-field]').forEach(d => { d.hidden = !!(spec.fields[d.dataset.field] || {}).hidden; });
   document.querySelectorAll('#drawerBody input[data-ph]').forEach(i => { const o = spec.fields[i.dataset.key] || {}; i.placeholder = o.placeholder || i.dataset.ph; });
   const blurb = $('flavorBlurb');
-  if (blurb) blurb.innerHTML = (flavor === 'auto' ? `Detected from the addresses: <b>${esc(spec.label || eff)}</b>. ` : '') + esc(spec.blurb || '');
+  if (blurb) blurb.innerHTML = (flavor === 'auto' ? `Detected from the addresses: <b>${esc(spec.label || eff)}</b>. This is a guess and may not match your security settings; pick the kind yourself if it is wrong. ` : '') + esc(spec.blurb || '');
   if (withPreset) Object.values(conn.flavors).forEach(fv2 => Object.keys(fv2.preset || {}).forEach(k => { const f = fieldByKey(k), el = inputOf(k); if (f && el) { el.value = f.value ?? ''; setDraft(k, f.value ?? ''); } }));   // browsing the kinds must not leave their presets behind
   if (withPreset && flavor !== 'auto') Object.entries(spec.preset).forEach(([k, v]) => { const el = inputOf(k); if (el) { el.value = v; setDraft(k, v); } });
 }
@@ -477,11 +496,11 @@ function openEditor(id, tab) {
   const fl = inputOf('KAFKA_FLAVOR'); if (fl) applyFlavor(fl.dataset.value, false);
   $('drawerSave').hidden = $('drawerReset').hidden = !conn.editable; $('drawerTest').hidden = false;
   $('drawerSave').textContent = 'Save and use'; $('drawerReset').disabled = !svcs.some(s => s.overridden.length);
-  $('drawer').hidden = false; showTab(tab || id);
+  $('drawer').hidden = false; syncModal(); showTab(tab || id);
   const focus = document.querySelector(`#drawerBody [data-pane="${tab || id}"] input[type=text]`);
   if (focus && !tab) focus.focus();
 }
-function closeDrawer() { $('drawer').hidden = true; }
+function closeDrawer() { $('drawer').hidden = true; syncModal(); }
 $('drawer').addEventListener('click', e => { if (e.target.closest('[data-close]')) closeDrawer(); });
 $('drawerBody').addEventListener('input', e => {
   const el = e.target.closest('[data-key]'); if (!el || drawerMode !== 'edit') return;
@@ -564,7 +583,7 @@ function openProvision() {
       <div class="fields"><div><label class="lbl" for="pvUser">Administrator user</label><input type="text" id="pvUser" class="mono" autocomplete="off" placeholder="postgres"></div>
       <div><label class="lbl" for="pvPass">Administrator password</label><input type="password" id="pvPass" autocomplete="new-password"></div></div></div>`;
   $('drawerSave').hidden = false; $('drawerSave').textContent = 'Create'; $('drawerReset').hidden = true; $('drawerTest').hidden = true;
-  $('drawer').hidden = false;
+  $('drawer').hidden = false; syncModal();
 }
 async function runProvision() {
   const btn = $('drawerSave'); busy(btn, true);
@@ -725,7 +744,7 @@ function dataTable(rows, kind, src, withExample) {
   return `<div class="tablewrap"><table class="data click"><tr>${withExample ? '<th>Example</th>' : ''}${cols.map(c => `<th class="${NUMERIC.has(c) ? 'n' : ''}${colCls(c)}">${esc(c)}</th>`).join('')}<th></th></tr>` + rows.map((r, i) => {
     const flags = kind === 'c' ? brokenRules(r) : [], ex = RULE_BY_FLAG[r._example];
     const off = withExample && ex && pct(ex.key) === 0;
-    return `<tr data-row="${src}:${i}" class="${off ? 'dim' : ''}" title="${off ? 'This rule is at 0 %, such rows will not be generated' : 'Show every field'}">` +
+    return `<tr tabindex="0" data-row="${src}:${i}" class="${off ? 'dim' : ''}" title="${off ? 'This rule is at 0 %, such rows will not be generated' : 'Show every field'}">` +
       (withExample ? `<td>${ex ? `<span class="pill pill-rule r-${ex.flag}">${ex.flag}</span>` : '<span class="pill pill-rule r-clean">clean</span>'}</td>` : '') +
       cols.map(c => { const f = flags.find(x => RULE_BY_FLAG[x].field === c);
         return cell(r[c], (f ? 'defect r-' + f : c === 'Governance' ? 'flag' : '') + colCls(c)); }).join('') + ARROW + '</tr>';
@@ -1037,10 +1056,10 @@ function renderRuns() {
   if (!runs.length) { $('runChartBox').hidden = true; $('runTable').innerHTML = '<div class="empty">No streaming round recorded yet. Start one under <a href="#stream">Live stream</a>.</div>'; return; }
   const max = Math.max(...runs.map(r => r.duration_ms || 1)), chrono = runs.slice(0, 60).reverse();
   $('runChartBox').hidden = false;
-  $('runChart').innerHTML = chrono.map(r => `<i class="${r.ok ? '' : 'bad'}" data-run="${runs.indexOf(r)}" style="height:${Math.max(8, Math.round((r.duration_ms || 1) / max * 100))}%" title="#${r.run_id} · ${when(r.started_at)} · ${r.duration_ms} ms · ${r.ok ? 'ok' : 'failed'}"></i>`).join('');
+  $('runChart').innerHTML = chrono.map(r => `<i role="button" tabindex="0" aria-label="Round #${r.run_id}: ${r.ok ? 'ok' : 'failed'}" class="${r.ok ? '' : 'bad'}" data-run="${runs.indexOf(r)}" style="height:${Math.max(8, Math.round((r.duration_ms || 1) / max * 100))}%" title="#${r.run_id} · ${when(r.started_at)} · ${r.duration_ms} ms · ${r.ok ? 'ok' : 'failed'}"></i>`).join('');
   const list = runsAll ? runs : runs.slice(0, 8);
   $('runTable').innerHTML = '<div class="tablewrap"><table class="data click"><tr><th class="n">#</th><th>Started</th><th>Started by</th><th>Pod</th><th>Targets</th><th class="n">New customers</th><th class="n">Updates</th><th class="n">Duration</th><th>Result</th><th></th></tr>' +
-    list.map(x => `<tr data-run="${runs.indexOf(x)}" title="Show the details"><td class="n">${x.run_id}</td><td>${when(x.started_at)}</td><td>${esc(TRIGGER[x.trigger] || x.trigger)}</td><td class="mono w">${esc(x.pod)}</td><td class="w">${esc(x.sinks)}</td><td class="n">${fmt(x.customers)}</td><td class="n">${fmt(x.updates)}</td><td class="n">${fmt(x.duration_ms)} ms</td><td><span class="pill pill-${x.ok ? 'pass' : 'fail'}">${x.ok ? 'ok' : 'failed'}</span></td>${ARROW}</tr>`).join('') + '</table></div>' +
+    list.map(x => `<tr tabindex="0" data-run="${runs.indexOf(x)}" title="Show the details"><td class="n">${x.run_id}</td><td>${when(x.started_at)}</td><td>${esc(TRIGGER[x.trigger] || x.trigger)}</td><td class="mono w">${esc(x.pod)}</td><td class="w">${esc(x.sinks)}</td><td class="n">${fmt(x.customers)}</td><td class="n">${fmt(x.updates)}</td><td class="n">${fmt(x.duration_ms)} ms</td><td><span class="pill pill-${x.ok ? 'pass' : 'fail'}">${x.ok ? 'ok' : 'failed'}</span></td>${ARROW}</tr>`).join('') + '</table></div>' +
     (runs.length > 8 ? `<div class="card-pad" style="padding-top:12px;padding-bottom:16px"><button type="button" class="chip" id="runsMore">${runsAll ? 'Show the newest 8' : `Show all ${plural(runs.length, 'round')}`}</button></div>` : '');
 }
 function showRun(id) {
@@ -1093,7 +1112,7 @@ async function loadRows() {
     $('rowTable').innerHTML = !dbRows.length ? '<div class="empty">No rows match.</div>' :
       `<div class="tablewrap"><table class="data click"><tr>${DB_COLS.map(c => `<th class="${c === 'cust_id' ? 'n' : ''}${colCls(c)}">${c}</th>`).join('')}<th class="opt">policy_type</th><th class="n">premium_amount</th><th></th></tr>` +
       dbRows.map((x, i) => { const c = x.customer, p = x.policy || {}, flags = brokenRules(c);
-        return `<tr data-row="db:${i}" title="Show every value">` + DB_COLS.map(k => { const f = flags.find(y => PG_COL[RULE_BY_FLAG[y].field] === k);
+        return `<tr tabindex="0" data-row="db:${i}" title="Show every value">` + DB_COLS.map(k => { const f = flags.find(y => PG_COL[RULE_BY_FLAG[y].field] === k);
           return cell(k === 'updated_at' ? when(c[k]) : c[k], (f ? 'defect r-' + f : k === 'governance' ? 'flag' : '') + colCls(k)); }).join('') + cell(p.policy_type ?? null, 'w opt') + cell(p.premium_amount ?? null) + ARROW + '</tr>'; }).join('') + '</table></div>';
   } catch (e) { $('rowTable').innerHTML = `<div class="card-pad"><div class="note note-bad">${esc(e.message)}</div></div>`; }
 }
@@ -1142,7 +1161,7 @@ async function loadLogs(byHand) {
     $('logNote').innerHTML = `These are the newest lines of the pod <b>${esc(d.pod)}</b>, kept in its memory: they are gone when it restarts, and another replica has its own. The same lines go to the container log
       (<code>oc logs</code>). Passwords, keys and tokens are replaced by <code>***</code> before a line is written. The lasting level is the variable <code>LOG_LEVEL</code>; set <code>LOG_FORMAT=json</code> for a log collector.`;
     $('logTable').innerHTML = logLines.length ? `<div class="tablewrap"><table class="data logt"><thead><tr><th>Time</th><th>Level</th><th>Event</th><th>Details</th><th>Request</th></tr></thead><tbody>` +
-      logLines.slice().reverse().map((e, i) => `<tr data-log="${logLines.length - 1 - i}" class="${LOG_CLS[e.level]}"><td class="mono nowrap" title="${esc(e.ts)}">${esc(new Date(e.ts).toLocaleTimeString([], {hour12: false}) + e.ts.slice(19, 23))}</td><td><span class="lvl">${esc(e.level)}</span></td>
+      logLines.slice().reverse().map((e, i) => `<tr tabindex="0" data-log="${logLines.length - 1 - i}" class="${LOG_CLS[e.level]}"><td class="mono nowrap" title="${esc(e.ts)}">${esc(new Date(e.ts).toLocaleTimeString([], {hour12: false}) + e.ts.slice(19, 23))}</td><td><span class="lvl">${esc(e.level)}</span></td>
         <td class="ev">${esc(e.event)}</td><td class="w">${Object.entries(e.fields).filter(([, v]) => v !== null && v !== '').map(([k, v]) => `<span class="kv"><i>${esc(k)}</i>${esc(v)}</span>`).join(' ')}${e.exception ? '<span class="kv bad"><i>traceback</i>click to read</span>' : ''}</td>
         <td class="mono">${e.rid ? `<button type="button" class="rid" data-rid="${esc(e.rid)}" title="Show only the lines of this request">${esc(e.rid)}</button>` : ''}</td></tr>`).join('') + '</tbody></table></div>'
       : `<div class="empty">${logQ || logMin !== 'DEBUG' ? 'No line matches this filter.' : 'Nothing logged yet.'}</div>`;
