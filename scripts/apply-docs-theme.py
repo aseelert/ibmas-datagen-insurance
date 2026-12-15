@@ -1,8 +1,11 @@
 """Copy the shared documentation theme of this repository (overrides/, docs/stylesheets/extra.css, docs/assets/logo.svg)
 into another repository and set its mkdocs.yml theme and extra blocks:
     python3 scripts/apply-docs-theme.py ../ibmas-confluent-openshift "Platform 8.4.1 (CFK 3.4.1)" openshift
-The last argument names the current site: openshift, docker or datagen. It sets the brand in the header and the logo
-(overrides/partials/icons/<site>.svg, copied to docs/assets/logo.svg)."""
+    python3 scripts/apply-docs-theme.py ../bublex auto bublex
+The last argument names the current site: openshift, docker, datagen or bublex. It sets the brand in the header and the logo
+(overrides/partials/icons/<site>.svg, copied to docs/assets/logo.svg). The three streaming sites share one row of site tabs;
+Bublex has its own tab first and the streaming sites after a spacer. A version of "auto" leaves the label to a hook of the
+repository (Bublex reads it from frontend/package.json)."""
 import pathlib, re, shutil, sys
 kit = pathlib.Path(__file__).resolve().parent.parent
 repo = pathlib.Path(sys.argv[1]); version = sys.argv[2]; product = sys.argv[3]
@@ -12,7 +15,7 @@ if repo.resolve() != kit:                      # this repository already holds t
     (repo / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(kit / f, repo / f)
 (repo / "docs/assets").mkdir(parents=True, exist_ok=True)       # every site has its own logo, in the same style
 shutil.copy(kit / "overrides/partials/icons" / f"{product}.svg", repo / "docs/assets/logo.svg")
-brand = {"openshift": "Streaming via OpenShift", "docker": "Streaming Local", "datagen": "Insurance Bublex"}[product]
+brand = {"openshift": "Streaming via OpenShift", "docker": "Streaming Local", "datagen": "Insurance Bublex", "bublex": "Bublex"}[product]
 p = repo / "mkdocs.yml"; s = p.read_text()
 theme = '''theme:
   name: material
@@ -45,13 +48,7 @@ theme = '''theme:
 '''
 s = re.sub(r"theme:\n(?:  .*\n|    .*\n|      .*\n)+", theme, s, count=1)
 repo_url = re.search(r"repo_url: (\S+)", s).group(1)
-extra = f'''extra:
-  brand: {brand}
-  product: {product}
-  version: "{version}"
-  generator: false
-  products:
-    - name: Streaming via OpenShift
+streaming = '''    - name: Streaming via OpenShift
       sub: Confluent for Kubernetes
       id: openshift
       url: https://aseelert.github.io/ibmas-confluent-openshift/
@@ -59,17 +56,32 @@ extra = f'''extra:
       sub: Confluent all-in-one
       id: docker
       url: https://aseelert.github.io/ibmas-confluent-docker-all-in-one/
-    - spacer: true
-    - name: Insurance Bublex
+'''
+datagen = '''    - name: Insurance Bublex
       sub: data generator
       id: datagen
       url: https://aseelert.github.io/ibmas-datagen-insurance/
-    - name: Docker Hub image
+'''
+if product == "bublex":
+    products = '''    - name: Bublex
+      sub: notes for account teams
+      id: bublex
+      url: https://aseelert.github.io/bublex/
+    - spacer: true
+''' + streaming + datagen
+    links = f'''    - name: GitHub
+      url: {repo_url}
+      icon: github
+    - name: Releases
+      url: {repo_url}/releases
+'''
+else:
+    products = streaming + "    - spacer: true\n" + datagen + '''    - name: Docker Hub image
       url: https://hub.docker.com/r/aseelert/insurance-data-generator
       icon: docker
       external: true
-  header_links:
-    - name: GitHub
+'''
+    links = f'''    - name: GitHub
       url: {repo_url}
       icon: github
     - name: Docker Hub
@@ -79,6 +91,14 @@ extra = f'''extra:
       url: https://github.com/confluentinc/cp-all-in-one
       logo: docker
 '''
+extra = f'''extra:
+  brand: {brand}
+  product: {product}
+  version: "{version}"
+  generator: false
+  products:
+{products}  header_links:
+{links}'''
 s = re.sub(r"extra:\n(?:  .*\n|    .*\n|      .*\n)+", extra, s, count=1)
 s = s.replace("  - toc: {permalink: true}", "  - toc: {permalink: true, title: \"On this page:\"}")
 s = s.replace("edit_uri: edit/main/docs/\n", "")
