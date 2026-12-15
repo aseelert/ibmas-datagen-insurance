@@ -128,6 +128,25 @@ def flink_jobs(overview: dict[str, Any], prefix: str) -> list[dict[str, Any]]:
     return out
 
 
+JOB_GRACE = 180     # s: a job started less than this ago may still be scheduling its tasks
+
+
+def flink_job_status(j: dict[str, Any], grace: float = JOB_GRACE, now: Optional[float] = None) -> tuple[str, str]:
+    """Like flink_statement for one open source job, but a RUNNING job also needs its tasks: with too few slots or after a lost
+    TaskManager the job stays RUNNING while its tasks are SCHEDULED and no data flows. Fewer running than total tasks is a warning,
+    and a failure once the job is older than the grace time."""
+    st, why = flink_statement("INSERT", j["phase"])
+    total, running = j.get("total") or 0, j.get("running") or 0
+    if st != "ok" or running >= total:
+        return st, why
+    why = f"the job runs, but only {running} of {total} tasks run (too few slots, or a TaskManager is gone)"
+    try:
+        age = (now if now is not None else time.time()) - datetime.fromisoformat(j["started"]).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return "warn", why
+    return ("warn" if age < grace else "fail"), why
+
+
 def resolves(host: str) -> bool:
     try:
         socket.getaddrinfo(host, None)
@@ -336,7 +355,8 @@ def kafka_config_problems(cfg: Settings) -> tuple[Optional[str], list[str]]:
         return f"{proto} needs {what}", hints
     if cfg.KAFKA_SSL_CA_LOCATION and not os.path.exists(cfg.KAFKA_SSL_CA_LOCATION):
         return f"CA file {cfg.KAFKA_SSL_CA_LOCATION} does not exist in this container", hints
-    if cfg.kafka_message_format == "avro" and not cfg.registry_url:
+    # registry_url is None while Kafka is off, so a test before enabling (force) looks at the settings themselves
+    if cfg.kafka_message_format == "avro" and not (cfg.KAFKA_SCHEMA_REGISTRY_URL and cfg.SCHEMA_REGISTRY_ENABLED):
         return "Message format avro needs a Schema Registry URL (KAFKA_SCHEMA_REGISTRY_URL)", hints
 
     if flavor == "confluent_cloud":
@@ -789,7 +809,7 @@ def probe_flink_oss(cfg: Settings, force: bool = False) -> dict[str, Any]:
         rows, worst = [], {"fail": 0, "warn": 0, "ok": 0}
         for j in jobs:
             phases[j["state"]] = phases.get(j["state"], 0) + 1
-            st = flink_statement("INSERT", j["phase"])[0]
+            st = flink_job_status(j)[0]
             worst[st] += 1
             rows.append({"name": j["name"], "state": j["state"], "mine": True, "status": st,
                          "detail": f"job {str(j['jid'])[:8]}, {j['running']} of {j['total']} tasks running"})
