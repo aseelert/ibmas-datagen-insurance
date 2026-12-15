@@ -1,0 +1,46 @@
+/* Insurance Bublex: charts on the History page. Loaded after app.css, uses its tokens. Light theme only. */
+.chx{padding:20px 22px 16px;margin-bottom:6px}
+.chx-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 34px;align-items:start}
+@media(max-width:1380px){.chx-cols{grid-template-columns:minmax(0,1fr)}}
+.chx-group{min-width:0}
+.chx-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+.chx-head h3{font-size:15px}.chx-head span{font-size:12.5px;color:var(--ink-3)}
+.chx-body{position:relative;margin-top:6px}
+.chx-panel{position:relative}
+.chx-ptitle{display:flex;align-items:center;flex-wrap:wrap;gap:2px 16px;font-size:12.5px;color:var(--ink-2);margin:14px 0 0}
+.chx-ptitle b{color:var(--ink);font-weight:600;flex-basis:100%}
+.chx-key{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chx-sw{width:12px;height:12px;border-radius:4px;background:var(--rc);flex:none}
+.chx-ln{width:16px;height:0;border-top:2px solid var(--accent);flex:none}
+.chx-ln.dash{border-top:2px dashed var(--ink-3)}
+.chx-ln.rows{height:12px;border:0;width:12px;border-radius:4px;background:#aab2c8}
+.chx-dot{width:9px;height:9px;border-radius:50%;background:var(--bad);flex:none}
+.chx-panel svg{display:block;width:100%;overflow:visible}
+.chx svg text{font:11.5px var(--sans);fill:var(--ink-3)}
+.chx svg .grid{stroke:var(--line);stroke-width:1}
+.chx svg .base{stroke:var(--line-2);stroke-width:1}
+.chx svg rect.sg{fill:var(--rc);stroke:var(--surface);stroke-width:1.5}
+.chx svg path.sg{fill:var(--rc);stroke:var(--surface);stroke-width:1.5}
+.chx svg .rowbar{fill:#aab2c8}
+.chx svg .line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chx svg .l-share,.chx svg .l-med{stroke:var(--accent)}
+.chx svg .l-max{stroke:var(--ink-3);stroke-dasharray:5 4}
+.chx svg .pt{stroke:var(--surface);stroke-width:1.5}
+.chx svg .pt.share,.chx svg .pt.med{fill:var(--accent)}.chx svg .pt.max{fill:var(--ink-3)}
+.chx svg .fail{fill:var(--bad);stroke:var(--surface);stroke-width:2}
+.chx-band{position:absolute;top:0;bottom:0;pointer-events:none;background:rgba(20,22,43,.045);display:none}
+.chx-band::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--ink-3);opacity:.55}
+.chx-empty{margin-top:10px;border-radius:var(--radius-sm);background:var(--surface-2);padding:44px 16px;text-align:center;color:var(--ink-3)}
+.chx-foot{margin:14px 2px 0;max-width:none}
+.chx-foot:empty{display:none}
+#chxNote:not(:empty){margin-bottom:14px}
+.chx-tip{position:fixed;z-index:60;pointer-events:none;background:var(--surface);border-radius:var(--radius-xs);padding:10px 12px;min-width:200px;max-width:280px;
+  box-shadow:0 0 0 1px var(--line-2),0 12px 32px rgba(20,22,43,.18);font-size:12.5px;color:var(--ink-2)}
+.chx-tip[hidden]{display:none}
+.chx-tip h4{font-size:12.5px;margin-bottom:6px;color:var(--ink)}
+.chx-tip .tr{display:flex;align-items:center;gap:8px;line-height:1.75}
+.chx-tip .tr b{margin-left:auto;padding-left:14px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.chx-tip .tr.sum{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.chx-tip .tr.fail{color:var(--bad)}.chx-tip .tr.fail b{color:var(--bad)}
+.chx-tip .tr.none{color:var(--ink-3)}
+.chx-cols[hidden]{display:none}

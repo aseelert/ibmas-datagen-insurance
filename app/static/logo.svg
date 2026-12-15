@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Insurance Bublex">
+  <!-- A shield (insurance) with a check (covered), and bubbles of data drifting around it: blue is clean, light red breaks a rule.
+       The animation runs where the file is shown as an image; a browser tab icon shows the still picture. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#23264d"/><stop offset="1" stop-color="#0f1126"/></linearGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a90ff"/><stop offset="1" stop-color="#5148e6"/></linearGradient>
+    <radialGradient id="blue" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#bfdcff"/><stop offset="1" stop-color="#6aa2f0"/></radialGradient>
+    <radialGradient id="red" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#ffd0c4"/><stop offset="1" stop-color="#ee8672"/></radialGradient>
+    <radialGradient id="glow" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#6f66ff" stop-opacity=".55"/><stop offset="1" stop-color="#6f66ff" stop-opacity="0"/></radialGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="18"/></clipPath>
+  </defs>
+  <style>
+    .fl{transform-box:fill-box;transform-origin:center;animation:fl 5s ease-in-out infinite}
+    .fl.b{animation-duration:6.500s;animation-delay:-2s}.fl.c{animation-duration:4.200s;animation-delay:-1s}
+    .up{animation:up 4.800s linear infinite}.up.b{animation-delay:-1.600s;animation-duration:5.600s}.up.c{animation-delay:-3.100s;animation-duration:4.100s}.up.d{animation-delay:-2.400s;animation-duration:6.200s}
+    .gl{transform-box:fill-box;transform-origin:center;animation:gl 5s ease-in-out infinite}
+    @keyframes fl{0%,100%{transform:translate(0,1.300px)}50%{transform:translate(.600px,-1.600px)}}
+    @keyframes up{0%{transform:translateY(16px);opacity:0}18%{opacity:.85}80%{opacity:.5}100%{transform:translateY(-34px);opacity:0}}
+    @keyframes gl{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.050);opacity:1}}
+    @media (prefers-reduced-motion:reduce){.fl,.up,.gl{animation:none}}
+  </style>
+  <rect width="64" height="64" rx="18" fill="url(#bg)"/>
+  <g clip-path="url(#tile)">
+    <circle class="gl" cx="30" cy="35" r="27" fill="url(#glow)"/>
+    <!-- small bubbles rising behind the shield -->
+    <circle class="up" cx="11" cy="44" r="1.800" fill="#bfdcff" opacity=".7"/>
+    <circle class="up b" cx="54" cy="50" r="2.300" fill="#bfdcff" opacity=".6"/>
+    <circle class="up c" cx="46" cy="56" r="1.400" fill="#ffd0c4" opacity=".7"/>
+    <circle class="up d" cx="20" cy="58" r="1.500" fill="#bfdcff" opacity=".6"/>
+    <!-- the shield -->
+    <path d="M30 13.500c5 3.300 9.700 4.700 14.500 5 .9.100 1.500.800 1.500 1.700v10.300c0 10.400-6.200 17.600-15.200 21.300a2.100 2.100 0 0 1-1.600 0C20.200 48.100 14 40.900 14 30.500V20.200c0-.9.600-1.600 1.500-1.700 4.800-.3 9.500-1.700 14.500-5z" fill="url(#sh)"/>
+    <path d="M30 13.500c-5 3.300-9.700 4.700-14.500 5-.9.100-1.500.800-1.500 1.700v10.300c0 10.400 6.200 17.600 15.200 21.300.3.100.5.200.8.200z" fill="#fff" opacity=".14"/>
+    <path d="M22.800 32.600l5.200 5.200 9.600-10.600" fill="none" stroke="#fff" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- the data bubbles in front -->
+    <g class="fl"><circle cx="46.500" cy="17.500" r="9" fill="url(#blue)"/><ellipse cx="43.300" cy="13.700" rx="3" ry="1.700" transform="rotate(-35 43.300 13.700)" fill="#fff" opacity=".85"/></g>
+    <g class="fl b"><circle cx="49" cy="43.500" r="5.600" fill="url(#red)"/><ellipse cx="47.100" cy="41.200" rx="1.800" ry="1" transform="rotate(-35 47.100 41.200)" fill="#fff" opacity=".85"/></g>
+    <g class="fl c"><circle cx="13.500" cy="14.500" r="3.800" fill="url(#blue)"/></g>
+  </g>
+</svg>

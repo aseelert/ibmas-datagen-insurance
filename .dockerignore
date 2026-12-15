@@ -1,0 +1,14 @@
+.git
+.github
+.env
+output
+tests
+docs
+site
+mkdocs.yml
+__pycache__
+*.pyc
+venv
+.venv
+scripts
+docker-compose*.yml

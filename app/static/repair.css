@@ -1,0 +1,29 @@
+/* Insurance Bublex: the card "Repair defects" on the Live stream page. Loaded after app.css, uses its tokens. */
+.rp-card{display:flex;flex-direction:column;gap:14px}
+.rp-head{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.rp-big{font:600 26px/1.1 var(--display);letter-spacing:-.02em;margin-right:6px}
+.rp-headtext{color:var(--ink-2);font-size:13.5px}
+.rp-head-actions{display:flex;align-items:center;gap:8px;flex:none}
+.rp-all{font-size:12.5px;color:var(--ink-2);margin-right:4px}
+.rp-rules{display:grid;gap:8px}
+.rp-rule{display:grid;grid-template-columns:minmax(0,1fr) 92px auto;align-items:center;gap:6px 16px;padding:12px 16px;border-radius:var(--radius-sm);background:var(--rb,var(--surface-2))}
+.rp-rule .rp-name{min-width:0}
+.rp-rule b{display:block;font-size:13.5px;color:var(--ink)}
+.rp-rule span.rp-what{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.rp-rule .rp-n{font:600 22px/1.1 var(--display);letter-spacing:-.02em;text-align:right;font-variant-numeric:tabular-nums}
+.rp-rule .rp-n small{display:block;font:12px var(--sans);letter-spacing:0;color:var(--ink-2);margin-top:2px}
+.rp-rule .rp-btns{display:flex;gap:8px}
+.rp-rule .btn{background:rgba(255,255,255,.85)}
+.rp-rule .btn:disabled{opacity:.5}
+.rp-result{display:flex;flex-direction:column;gap:10px}
+.rp-result .note{margin:0}
+.rp-result table.data{font-size:12.5px}
+.rp-result table.data th:first-child,.rp-result table.data td:first-child{padding-left:14px}
+.rp-result td,.rp-result th{vertical-align:top}
+.rp-result .rp-null{color:var(--ink-3);font-style:italic}
+.rp-watch{margin:0;max-width:980px;line-height:1.55}
+.rp-watch code{font-size:12px}
+@media(max-width:940px){
+  .rp-rule{grid-template-columns:minmax(0,1fr) auto;}
+  .rp-rule .rp-btns{grid-column:1 / -1}
+}

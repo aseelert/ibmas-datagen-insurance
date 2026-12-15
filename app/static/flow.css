@@ -1,0 +1,182 @@
+/* Insurance Bublex: the bubble view on the Live stream page. Loaded after app.css, uses its tokens.
+   The picture is one fixed drawing of 1346 x 608 (flow.js) that is scaled as a whole; below 84 % it scrolls sideways inside its card,
+   so the texts (13.7 px in the drawing) stay at 11.5 px or more on the screen and the value chips (12.8 px) at 10.7 px. */
+.flow-card{padding:18px 22px 16px}
+.flow-stage{position:relative;width:100%;overflow-x:auto;overflow-y:hidden}
+.fx-sizer{position:relative;margin:0 auto;overflow:hidden}
+.fx-canvas{position:relative;transform-origin:0 0;font:13.7px/1.25 var(--sans);color:var(--ink)}
+.fx-back,.fx-bubs{position:absolute;inset:0}
+.fx-bubs{pointer-events:none}
+.fx-lanes{position:absolute;inset:0;display:block}
+.fx-lane{fill:none;stroke:#aab3cf;stroke-width:2.5;stroke-dasharray:1 8;stroke-linecap:round}
+.fx-lane.ghost{stroke:#cfd4e3}
+.fx-arrow{fill:#8f99ba}
+.fx-brick-bg{fill:#edd9c5}.fx-brick-line{stroke:#cfb49b;stroke-width:1;fill:none}
+
+/* the six steps above the drawing */
+.fx-step{position:absolute;top:0;height:62px;box-sizing:border-box;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:16px}
+.fx-step>b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 13.7px var(--sans)}
+.fx-step strong{display:block;font:700 14.8px/1.15 var(--sans);color:var(--ink)}
+.fx-step span{display:block;font:13.7px/1.2 var(--sans);color:var(--ink-2)}
+.fx-step.s1{background:#ece8fb}.s1>b{background:#8a78d6}
+.fx-step.s2{background:#e3f0fd}.s2>b{background:#3d8be0}
+.fx-step.s3{background:#e1f6ec}.s3>b{background:#2fa575}
+.fx-step.s4{background:#e9e8fa}.s4>b{background:#6a5fd1}
+.fx-step.s5{background:#ffe9e2}.s5>b{background:#e0705f}
+.fx-step.s6{background:#fff1d0}.s6>b{background:#e8a313}
+.fx-label{position:absolute;z-index:3;font:13.7px var(--sans);color:var(--ink-3);white-space:nowrap}
+
+/* a station: logo, title, what it does, its value. The bubbles float over the whole card, behind its texts (z-index 3 against 2). */
+.fx-card{position:absolute;box-sizing:border-box;padding:10px 12px;border-radius:18px;border:1.5px solid var(--cl,#d9dde7);background:var(--cb,#fff);
+  display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 16px rgba(70,90,160,.09);overflow:hidden}
+.fx-card.c-gen{--cb:#efeafd;--cl:#dcd3fa}.fx-card.c-pg{--cb:#eaf3ff;--cl:#cfe1fb}.fx-card.c-dbz{--cb:#e8f7ee;--cl:#c6e8d2}
+.fx-card.c-sr{--cb:#fff3e4;--cl:#f4d6b4;align-items:center;padding:10px 8px;gap:5px}.fx-card.c-topic{--cb:#eef5ff;--cl:#cfe0f8}
+.fx-card.c-fl{--cb:#f1edff;--cl:#d8cffa;align-items:center;overflow:visible}.fx-card.c-or{--cb:#fff;--cl:#e3e6ee}
+.fx-card.c-ok{--cb:#e7f0ff;--cl:#c4d8fb}.fx-card.c-gold{--cb:#fff5d2;--cl:#f0d98a}.fx-card.c-bad{--cb:#ffebe8;--cl:#f6cdc6}
+.fx-card.ghost{border-style:dashed;border-color:#cfd4e3;background:color-mix(in srgb,var(--cb) 38%,#fff);box-shadow:none}
+/* switched off under Connections: grey and not clickable, unlike a dashed card that is only missing in this setup */
+.fx-card.dead{filter:grayscale(1);opacity:.42;border-style:dashed;border-color:#c9cdd8;background:#f1f2f6;box-shadow:none;pointer-events:none}
+.fx-card.dead.err{filter:none;opacity:1;pointer-events:auto}.fx-lane.dead{opacity:.18}.fx-label.dead{opacity:.35}
+.fx-card.ghost .fx-svg{opacity:.5}.fx-card.ghost .fx-tt b{color:var(--ink-3)}
+.fx-card.clickable,.fx-card.err{cursor:pointer}
+.fx-card.clickable:hover{border-color:var(--accent)}
+.fx-card.clickable:focus-visible,.fx-card.err:focus-visible{outline:3px solid rgba(91,83,240,.45);outline-offset:2px}
+.fx-card.hit{animation:fx-hit .45s ease-out}
+@keyframes fx-hit{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--cl) 90%,#6a5fd1),0 6px 16px rgba(70,90,160,.09)}100%{box-shadow:0 0 0 9px transparent,0 6px 16px rgba(70,90,160,.09)}}
+.fx-head,.fx-val,.fx-count,.fx-tile,.fx-stats,.fx-why{position:relative;z-index:3}
+.fx-head{display:flex;gap:9px;align-items:flex-start;min-width:0}
+.fx-head.col{flex-direction:column;align-items:center;gap:3px;text-align:center}
+.fx-svg{flex:none;display:block}
+.fx-tt{min-width:0}
+.fx-tt b{display:block;font:700 14.8px/1.2 var(--sans);color:var(--ink)}
+.fx-tt span,.fx-sub{display:block;font:13.7px/1.2 var(--sans);color:var(--ink-2)}
+.fx-val{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.fx-head.col+.fx-val{align-items:center;text-align:center}
+.fx-val small{font:12.8px/1.2 var(--sans);color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:pre-line}
+.fx-chip{display:inline-flex;align-items:center;max-width:100%;box-sizing:border-box;padding:2px 8px;border-radius:99px;font:600 12.8px/1.25 var(--sans);white-space:nowrap;font-variant-numeric:tabular-nums;
+  color:var(--ink-2);background:rgba(255,255,255,.75);border:1px dashed #c3c9d9}
+.fx-chip.meas{color:var(--ok);background:#fff;border:1px solid var(--ok-line)}
+.fx-tile{display:block;width:100%;box-sizing:border-box;padding:2px 1px;border-radius:99px;font:12.8px/1.25 var(--sans);text-align:center;white-space:nowrap;background:#fff}
+.fx-tile b{font-weight:700;font-variant-numeric:tabular-nums}
+.fx-tile.good{color:var(--ok);border:1px solid var(--ok-line)}
+.fx-tile.stop{color:#7a5200;border:1px solid #ecd28f;cursor:pointer;font-family:var(--sans)}
+.fx-tile.stop.some{background:#ffeab0;border-color:#e0a52e}
+.fx-tile.stop:disabled{cursor:default}
+.fx-why{font:600 13.7px/1.25 var(--sans);color:#b4342f;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.fx-card.err{--cb:#ffefec;--cl:#d9534f;border-width:2.5px;border-style:solid;animation:fs-shake .5s ease-in-out 2}
+.fx-card.err .fx-tt b{color:#b4342f}
+@keyframes fs-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+
+/* Schema Registry: the wall with two gates */
+.fx-wall{position:absolute;left:50%;margin-left:-24px;display:block;filter:drop-shadow(0 2px 3px rgba(150,110,70,.25))}
+.c-sr.ghost .fx-wall{opacity:.45}
+.fx-gate{position:absolute;left:6px;right:6px;height:38px;border-radius:12px;background:#fff;border:1.5px solid #ecc9a2;box-shadow:inset 0 2px 5px rgba(150,110,70,.16)}
+.fx-gate::after{content:"";position:absolute;right:7px;top:5px;width:7px;height:7px;border-radius:50%;background:#d8dbe6}
+.fx-gate.pass{animation:fx-pass .5s ease-out}.fx-gate.pass::after{background:#1fa971}
+.fx-gate.stop{animation:fx-stop .9s ease-out}.fx-gate.stop::after{background:#e0a52e}
+@keyframes fx-pass{0%{border-color:#1fa971;box-shadow:0 0 0 5px rgba(31,169,113,.25)}100%{border-color:#ecc9a2;box-shadow:0 0 0 0 transparent}}
+@keyframes fx-stop{0%{border-color:#d9534f;background:#ffe0b8;box-shadow:0 0 0 7px rgba(224,165,46,.35)}100%{border-color:#ecc9a2;background:#fff;box-shadow:0 0 0 0 transparent}}
+.fx-wallnote{position:absolute;left:4px;right:4px;bottom:6px;display:none}
+
+/* Flink SQL: the machine with its two steps */
+.fx-machine{align-self:stretch;margin-top:2px;padding:10px 10px 12px;border-radius:14px;background:var(--hero);color:#fff;display:flex;flex-direction:column;gap:8px}
+.c-fl.ghost .fx-machine{opacity:.45}
+.fx-row{padding:4px 6px;border-radius:9px;transition:background .5s;cursor:pointer}
+.fx-row:hover{background:rgba(140,130,255,.3)}.fx-row:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.fx-row b{display:block;font:700 14.8px/1.2 var(--sans)}.fx-row span{display:block;font:13.7px/1.2 var(--sans);color:#c9cbe6}
+.fx-row+.fx-row{border-top:1px solid #3a3d66;padding-top:9px;border-radius:0 0 9px 9px}
+.fx-row.on{animation:fx-row .5s ease-out}
+@keyframes fx-row{0%{background:rgba(140,130,255,.55)}100%{background:transparent}}
+.fx-dots{display:flex;gap:5px;margin-top:6px}
+.fx-dots i{width:16px;height:16px;border-radius:5px;background:var(--rc);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.fx-dots i.on{animation:fx-dot .7s ease-out}
+@keyframes fx-dot{0%{transform:scale(1.7);box-shadow:0 0 0 5px rgba(255,255,255,.5)}100%{transform:scale(1)}}
+.fx-stats{align-self:stretch;display:flex;flex-direction:column;gap:1px;padding:2px 8px 0;font:13.7px/1.3 var(--sans);color:var(--ink-2)}
+.fx-stats b{display:inline-block;min-width:34px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.fx-stats .g b{color:#2f5fb8}.fx-stats .r b{color:#b4342f}
+.fx-port{position:absolute;width:9px;height:18px;border-radius:5px;background:#fff;border:1.5px solid var(--cl)}
+
+/* the three results: a count, a measured value and the place where the bubbles come to rest */
+.fx-card.bin{gap:4px}
+.fx-card.bin .fx-head{align-items:center}
+.fx-count{display:flex;align-items:center;gap:7px;font:13.7px/1.15 var(--sans);color:var(--ink-2)}
+.fx-num{flex:none;min-width:26px;padding:0 8px;border-radius:11px;background:#fff;text-align:center;font:600 19px/1.4 var(--display);font-style:normal;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px rgba(70,90,160,.12)}
+.c-ok .fx-num{color:#2f5fb8}.c-gold .fx-num{color:#a8780f}.c-bad .fx-num{color:#b4342f}
+.fx-cells i{position:absolute;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px #cfe0fb}
+.fx-can{position:absolute;display:block;overflow:visible}
+.can-body{fill:rgba(255,255,255,.7);stroke:#e2877c;stroke-width:2}.can-rib{fill:none;stroke:#f0b9b1;stroke-width:2;stroke-linecap:round}
+.can-lid{fill:#e2877c;transform-origin:99px 16px}
+.fx-can.on .can-lid{animation:fx-lid .5s ease-out}
+@keyframes fx-lid{0%{transform:rotate(0)}35%{transform:translateY(-9px) rotate(-16deg)}100%{transform:rotate(0)}}
+
+/* bubbles: moved by flow.js with transform, so everything that changes their look sits on the inner .orb */
+.bub{position:absolute;left:0;top:0;z-index:2;width:var(--d,24px);height:var(--d,24px);margin:calc(var(--d,24px)/-2) 0 0 calc(var(--d,24px)/-2);padding:0;border:0;background:none;border-radius:50%;cursor:pointer;pointer-events:auto;
+  transition:width .3s,height .3s,margin .3s,opacity .3s;will-change:transform}
+.bub .orb{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff 0,#e3edff 26%,#a9c5f6 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8),inset -2px -3px 5px rgba(73,110,190,.18),0 4px 10px rgba(73,110,190,.3);transition:transform .25s}
+.bub .orb::after{content:"";position:absolute;left:22%;top:14%;width:28%;height:20%;border-radius:50%;background:rgba(255,255,255,.9);transform:rotate(-28deg)}
+.bub.bad .orb{background:radial-gradient(circle at 32% 26%,#fff 0,#ffe3dd 26%,#f3a195 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8),inset -2px -3px 5px rgba(214,100,84,.2),0 4px 10px rgba(214,100,84,.32)}
+.bub.gold .orb{background:radial-gradient(circle at 32% 26%,#fff 0,#ffe9a3 32%,#e8b33c 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8),0 3px 8px rgba(200,150,30,.4)}
+.bub.odd .orb{border-radius:30%;background:linear-gradient(145deg,#fff3cf,#f1c865);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 4px 10px rgba(190,140,30,.32)}
+.bub.odd .orb::after{display:none}
+.bub.gold{--d:18px!important;pointer-events:none}
+.bub:hover{z-index:6}.bub:hover .orb{transform:scale(1.25)}
+.bub:focus-visible{outline:3px solid rgba(91,83,240,.5);outline-offset:2px}
+.bub.thin .orb{transform:scale(.74)}
+.bub.mini .orb{transform:scale(.5)}.bub.mini{pointer-events:none}
+/* the policy travels beside its customer and is joined to it in Flink */
+.bub .sat{position:absolute;right:-22%;bottom:-16%;width:42%;height:42%;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff 0,#dfe9ff 30%,#a9c5f6 100%);box-shadow:0 2px 4px rgba(60,80,140,.3),inset 0 0 0 1px rgba(255,255,255,.8);transition:transform .4s,opacity .4s;pointer-events:none}
+.bub.bad .sat{background:radial-gradient(circle at 32% 26%,#fff 0,#ffe3dd 30%,#f3a195 100%)}
+.bub.joined .sat,.bub.gold .sat,.bub.odd .sat,.bub.rest .sat{transform:translate(-60%,-60%) scale(.2);opacity:0}
+.bub.in{opacity:0}.bub.in .orb{transform:scale(.3)}
+.bub.rest{--d:19px!important;z-index:1;transition:transform .6s cubic-bezier(.3,1.25,.5,1),width .3s,height .3s,margin .3s,opacity .3s}
+.bub.rest-bad{transition:transform .55s cubic-bezier(.5,0,.75,1.3),width .3s,height .3s,margin .3s,opacity .3s}
+.bub.rest-gold{--d:18px!important}
+.bub.gone{opacity:0}.bub.gone .orb{transform:scale(.3)}
+.bub.burst .orb{animation:bub-burst .65s ease-out forwards}
+.bub.burst::before,.bub.burst::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed #e0a52e;animation:bub-ring .65s ease-out forwards}
+.bub.burst::after{inset:-14px;animation-delay:.08s}
+.bub.boom.burst::before,.bub.boom.burst::after{border-color:#d9534f}
+@keyframes bub-burst{0%{transform:scale(1)}35%{transform:scale(1.5) rotate(12deg)}100%{transform:scale(.1) rotate(60deg);opacity:0}}
+@keyframes bub-ring{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
+.bub.demo{position:static;display:inline-block;width:16px;height:16px;margin:0;cursor:default;vertical-align:-3px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff 0,#e3edff 26%,#a9c5f6 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.bub.demo.bad{background:radial-gradient(circle at 32% 26%,#fff 0,#ffe3dd 26%,#f3a195 100%)}
+.bub.demo.gold{background:radial-gradient(circle at 32% 26%,#fff 0,#ffe9a3 32%,#e8b33c 100%)}
+.bub.demo.odd{border-radius:5px;background:linear-gradient(145deg,#fff3cf,#f1c865)}
+
+.flow-foot{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
+.flow-legend{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);min-height:26px}
+.flow-legend .lg{display:inline-flex;align-items:center;gap:7px}
+.flow-legend .pill b{margin-left:4px;font-variant-numeric:tabular-nums}
+.flow-legend .mk{display:inline-block;width:14px;height:14px;border-radius:7px;background:var(--surface-2);border:1.5px dashed var(--line-2);box-sizing:border-box}
+.flow-legend .mk.on{background:#fff;border:1.5px solid var(--ok)}
+.flow-note{font-size:12.5px;line-height:1.55;color:var(--ink-3);max-width:1100px}
+.flow-note b{color:var(--ink-2)}
+.flow-errors{padding:10px 14px;border-radius:12px;background:#ffefec;border:1px solid #f6cfc8;color:#8f2c22;font-size:13px;line-height:1.5}
+.flow-errors ul{margin:6px 0 0;padding-left:18px}
+.flow-errors .fe-more{display:block;font-size:12px;opacity:.85;overflow-wrap:anywhere}
+.flow-errors[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.bub,.bub .orb,.bub.rest{transition:none}.bub.burst .orb{animation:none;opacity:0}.fx-card.err,.fx-card.hit,.fx-gate,.fx-row.on,.fx-dots i.on,.fx-can.on .can-lid{animation:none}}
+@media(max-width:1400px){.flow-card{padding-left:10px;padding-right:10px}}
+
+/* the tables and texts of the dialogs opened from the picture */
+table.data.topic-table td{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+table.data.topic-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+table.data.topic-table tr.new td{animation:newrow 1.6s ease-out}
+@keyframes newrow{0%{background:var(--accent-soft)}100%{background:transparent}}
+.flink-lead{margin:0 0 10px;color:var(--ink-2)}.flink-rules{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.flink-pair{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:var(--surface-2)}
+.bub.demo.big{width:24px;height:24px;vertical-align:-7px}
+.flink-list{margin:10px 0 12px;padding-left:20px;color:var(--ink-2);line-height:1.6}
+.fx-sw{display:inline-block;width:16px;height:16px;border-radius:5px;background:var(--rc);vertical-align:-3px;margin-right:4px}
+table.data.rule-table td{white-space:normal;vertical-align:top}table.data.rule-table td:first-child{white-space:nowrap}table.data.rule-table code{white-space:normal;overflow-wrap:anywhere}
+.flink-st{border-top:1px solid var(--line);padding:12px 0}.flink-st h4{margin:0 0 4px;font-size:15px}.flink-st h4 code{font-size:12px;color:var(--ink-3);margin-left:6px;font-weight:400}
+.flink-st p{margin:0 0 6px;color:var(--ink-2)}.flink-st summary{cursor:pointer;color:var(--accent-ink);font-weight:600;margin-bottom:6px}
+.flink-st pre.code{max-height:46vh;overflow:auto;white-space:pre}
+
+/* three info panels below the picture */
+.flow-info{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:14px;margin-top:14px}
+.fi{border-radius:16px;padding:14px 18px}.fi h4{margin:0 0 6px;font-size:16px}.fi p{margin:0;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.fi-a{background:#e6f6ee}.fi-b{background:var(--surface-2);border:1px solid var(--line)}.fi-c{background:#efeafc}
+.live-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1fa971;margin-right:4px}
+@media(max-width:900px){.flow-info{grid-template-columns:1fr}}

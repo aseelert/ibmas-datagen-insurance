@@ -1,0 +1,10 @@
+{# Top bar: product and date on the left, pod and author on the right. #}
+<div class="topbar">
+  <div class="top-left"><b>Insurance Bublex</b><span class="top-tag">insurance data generator</span><span class="sep"></span><span id="today"></span></div>
+  <div class="top-right">
+    {% if not standalone %}<div class="seg mode-seg" id="modeSeg" role="group" aria-label="View" title="Demo shows the three pages a presentation needs. Expert shows everything."><button type="button" data-mode="demo">Demo</button><button type="button" data-mode="expert">Expert</button></div>{% endif %}
+    <span class="chip-pod" title="Pod that served this page"><i></i>pod {% if pod_url %}<a id="podLink" class="pod-link" href="{{ pod_url }}" target="_blank" rel="noopener" title="Open this pod in the OpenShift console"><b id="podName">{{ pod }}</b></a>{% else %}<b id="podName">{{ pod }}</b>{% endif %}</span>
+    <a class="madeby" href="https://github.com/aseelert" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.500l1.900 5.600 5.600 1.900-5.600 1.900L12 17.500l-1.900-5.600L4.500 10l5.600-1.900z"/></svg>Made by Alexander Seelert</a>
+  </div>
+</div>
+<script>(function(){var e=document.getElementById('today');if(e)e.textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})})()</script>

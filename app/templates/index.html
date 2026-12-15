@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<title>Insurance Bublex</title>
+</head>
+<body>
+<div class="app">
+{% include "_side.html" %}
+<main><div class="wrap">
+{% include "_top.html" %}
+
+  <!-- ============ Demo ============ -->
+{% include "_demo.html" %}
+
+  <!-- ============ Connections ============ -->
+  <section class="view" id="view-connections">
+    <header class="page-head">
+      <div><h1>Connections</h1><p class="tagline">Is every target reachable, and can it take data?</p></div>
+    </header>
+    <div class="banner note note-info" id="overrideBanner" hidden>
+      <span id="overrideText"></span><span class="grow"></span>
+      <button class="btn btn-sm" id="resetAllBtn" type="button">Reset all to environment</button>
+    </div>
+    <div class="banner note note-warn" id="readonlyBanner" hidden>Connection settings are read-only in this deployment (<code>ALLOW_UI_CONNECTIONS=false</code>). The values below come from the environment.</div>
+
+    <div class="dash">
+      <div class="card hero">
+        <div class="hero-top"><h2>Status</h2><button class="btn btn-sm hero-btn" id="probeBtn" type="button">Check again</button></div>
+        <div class="hero-nums">
+          <div class="n-ok"><b id="hReady">–</b><span>ready</span></div>
+          <div class="n-warn"><b id="hWarn">–</b><span>to check</span></div>
+          <div class="n-bad"><b id="hDown">–</b><span>not working</span></div>
+        </div>
+        <p class="hero-meta" id="probeMeta">Checking …</p>
+      </div>
+      <div class="card flowcard">
+        <div class="card-top"><div><h2>Data flow</h2><p>Where the generated rows travel. A moving line carries data, a red one stops at a failing step.</p></div></div>
+        <div id="flow" class="flow"></div>
+        <div class="flow-legend"><span><i class="lg-on"></i>data can flow</span><span><i class="lg-bad"></i>stops here</span><span><i class="lg-off"></i>not in use</span><span><i class="lg-info"></i>observed only, never written to</span></div>
+      </div>
+      <div class="card issues">
+        <div class="card-top"><h2>Needs attention</h2><span class="count" id="issueCount" hidden></span></div>
+        <div id="issues" class="issue-list"></div>
+      </div>
+    </div>
+
+    <div class="section-title"><h2>Targets</h2><p>The generator writes here. Each one is checked in four steps: settings, network, login, objects. Click a card to change its settings, or use its switch to turn it off and on.</p></div>
+    <div class="svc-grid" id="svcGrid"></div>
+    <div class="section-title"><h2>Observed only</h2><p>Nothing is written here. Each card lists what is registered or running there right now. They build on Kafka: with Kafka off, Schema Registry, Kafka Connect and Flink are off too (Kafka Connect also needs PostgreSQL).</p></div>
+    <div class="svc-grid" id="infoGrid"></div>
+
+    <div class="expert-only">      {# a comparison for people who set the platform up #}
+    <div class="section-title"><h2>What differs per platform</h2><p>The producer is the same everywhere. What this page can show depends on where Kafka runs. <span id="platformMine">Your setup is highlighted.</span> <a href="#g-platforms">What you get with each platform, compared with Amazon MSK</a></p></div>
+    <div class="card"><table class="data cmp" id="platformTable">
+      <tr><th></th><th data-fl="kafka">Apache Kafka</th><th data-fl="confluent_platform">Confluent Platform</th><th data-fl="confluent_cloud">Confluent Cloud</th></tr>
+      <tr><td>Brokers</td><td data-fl="kafka">Host and port, often without login</td><td data-fl="confluent_platform">SASL_SSL with users and the platform's own CA file</td><td data-fl="confluent_cloud">One public endpoint, SASL_SSL, cluster API key and secret</td></tr>
+      <tr><td>Schema Registry</td><td data-fl="kafka">Optional, any registry with the Confluent API</td><td data-fl="confluent_platform">HTTPS URL, same CA file</td><td data-fl="confluent_cloud">Own endpoint and its own API key</td></tr>
+      <tr><td>Kafka Connect</td><td data-fl="kafka"><span class="pill pill-ok">shown</span> REST URL of your Connect cluster</td><td data-fl="confluent_platform"><span class="pill pill-ok">shown</span> REST URL: connectors, tasks, states</td><td data-fl="confluent_cloud"><span class="pill pill-off">not shown</span> Managed connectors, only through the Cloud API</td></tr>
+      <tr><td>Flink SQL</td><td data-fl="kafka"><span class="pill pill-off">not shown</span> Open source Flink has no statements API</td><td data-fl="confluent_platform"><span class="pill pill-ok">shown</span> CMF URL: statements and their phase</td><td data-fl="confluent_cloud"><span class="pill pill-off">not shown</span> Regional Flink API with its own key</td></tr>
+    </table></div>
+    <p class="hint foot-note">Values come from the environment (ConfigMap, Secret or <code>.env</code>). A change made here is stored on the shared volume and used by this page and the API on every replica. The scheduled CronJob and the init Job keep reading the environment, so a test against another database never redirects the continuous stream.</p>
+    </div>
+  </section>
+
+  <!-- ============ Generate ============ -->
+  <section class="view" id="view-generate">
+    <header class="page-head">
+      <div><h1>Generate</h1><p class="tagline">One dataset, made once: customers with one policy each, with the defects you choose.</p></div>
+      <ol class="stepbar" id="genSteps">
+        <li data-s="choose" class="active"><i>1</i><div><b>Choose</b><span>Language, size, defects</span></div></li>
+        <li data-s="generate"><i>2</i><div><b>Generate</b><span>Not started</span></div></li>
+        <li data-s="send"><i>3</i><div><b>Send</b><span>By hand, per target</span></div></li>
+      </ol>
+    </header>
+    <div class="modes">
+      <div class="mode here"><span class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="M12 8v4.500"/><circle cx="12" cy="16" r=".6" fill="currentColor"/></svg></span>
+        <div><b>This page: one shot.</b> Generate writes one dataset to files, once. Nothing reaches a database or Kafka until you press <b>Send</b> on a target under the result, and every press sends that dataset one more time.</div></div>
+      <a class="mode there" href="#stream"><span class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2.500-6 4 12 3-9 1.500 3H21"/></svg></span>
+        <div><b>Continuously: Live stream.</b> The language, defect shares and age range you set here are used there for new customers every few seconds, sent without a click.</div>
+        <span class="mode-go">Open Live stream</span></a>
+    </div>
+
+    <form id="form" onsubmit="event.preventDefault();startGeneration(false)">
+      <div class="gen-top">
+        <div class="card pad">
+          <div class="card-top"><div><h2>Dataset</h2><p>Language and size</p></div></div>
+          <div class="stack">
+            <div>
+              <div class="lbl">Language</div>
+              <div class="seg" id="localeSeg"><button type="button" class="on" data-v="en_US">English (US)</button><button type="button" data-v="de">Deutsch</button></div>
+              <div class="hint" id="localeHint"></div>
+            </div>
+            <div>
+              <label class="lbl" for="record_count">Customers</label>
+              <div class="count-row"><input type="number" id="record_count" value="2000" min="10" max="100000" class="num">
+                <div class="chips" id="countChips"><button type="button" class="chip" data-n="100">100</button><button type="button" class="chip" data-n="2000">2,000</button><button type="button" class="chip" data-n="10000">10,000</button><button type="button" class="chip" data-n="100000">100,000</button></div></div>
+              <div class="hint" id="countHint">10 to 100,000. Every customer gets exactly one policy.</div>
+            </div>
+            <div>
+              <div class="lbl">Age that counts as normal</div>
+              <div class="age-row"><span class="stepper"><button type="button" data-step="-1" tabindex="-1" aria-label="Less">−</button><input type="number" id="age_min" value="18" min="0" max="120" aria-label="Youngest normal age"><button type="button" data-step="1" tabindex="-1" aria-label="More">+</button></span><span>to</span><span class="stepper"><button type="button" data-step="-1" tabindex="-1" aria-label="Less">−</button><input type="number" id="age_max" value="90" min="0" max="120" aria-label="Oldest normal age"><button type="button" data-step="1" tabindex="-1" aria-label="More">+</button></span><span>years</span></div>
+              <div class="hint bad" id="ageErr" role="alert" hidden></div>
+              <div class="hint">0 to 120. The SQL and Flink rules in this repository check 18 to 90. Change both together.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <div class="card-top"><div><h2>What you will get</h2><p id="mixTitle"></p></div></div>
+          <div class="mix-big"><b id="mixClean">–</b><span>of the customers are clean</span></div>
+          <div class="mixbar" id="mixbar" role="img" aria-label="Share of clean and defective customers"></div>
+          <div class="legend" id="legend"></div>
+          <p class="hint" id="mixNote"></p>
+        </div>
+
+        <div class="card hero gen-hero">
+          <div class="hero-top"><h2>Next run</h2><span class="hero-tag" id="heroLocale">English</span></div>
+          <div class="hero-nums two">
+            <div class="n-ok"><b id="hCust">2,000</b><span>customers</span></div>
+            <div class="n-warn"><b id="hBad">0</b><span>with a defect</span></div>
+          </div>
+          <div class="hero-actions">
+            <button type="submit" class="btn hero-btn" id="genBtn">Generate</button>
+            <button type="button" class="btn hero-ghost" id="pvBtn" onclick="startGeneration(true)">Try with 10</button>
+          </div>
+          <div id="progress" hidden><div class="progress"><i id="bar"></i></div></div>
+          <p class="hero-meta" id="progressText">One dataset, written to files. Nothing is sent until you press Send below.</p>
+        </div>
+      </div>
+
+      <div class="section-title"><h2>Defects to plant</h2><p>One card per rule. The share is applied to the customers; the wrong value sits in the real field. The same shares are used by the rounds on the Live stream page.</p></div>
+      <div class="presets" id="presetBar"><span class="lbl">Presets</span>
+        <div class="chips" id="presetChips"><button type="button" class="chip" data-p="clean">Clean demo</button><button type="button" class="chip" data-p="typical">Typical</button><button type="button" class="chip" data-p="bad">Bad data day</button><button type="button" class="chip" data-p="env">As the scheduled stream</button></div>
+        <span class="grow"></span><button type="button" class="linkbtn" id="genReset">Reset to defaults</button></div>
+      <div class="rule-grid" id="rules"></div>
+    </form>
+
+    <div class="section-title"><h2>Example rows</h2><p id="sampleNote"></p></div>
+    <div class="card">
+      <div class="card-head"><div class="tabs" id="sampleTabs">
+          <button type="button" class="on" data-t="customers">Customers</button><button type="button" data-t="policies">Policies</button>
+          <button type="button" data-t="kafka">Kafka message</button><button type="button" data-t="csv">CSV</button><button type="button" data-t="sql">Database row</button>
+        </div><span class="hint" id="sampleHint"></span></div>
+      <div id="samplePane"></div>
+    </div>
+
+    <div id="result" hidden>
+      <div class="section-title"><h2>Your dataset</h2><p id="resultMeta"></p></div>
+      <div class="card result">
+        <div class="res-sum">
+          <div class="res-big"><b id="resCust">–</b><span>customers<br>one policy each</span></div>
+          <div class="mixbar" id="resBar"></div>
+          <div class="legend" id="resLegend"></div>
+          <div class="res-dl"><span>Download</span><div class="row" id="downloads"></div></div>
+        </div>
+        <div class="res-send">
+          <div class="res-head"><h3>Send it</h3><p id="sendState"></p></div>
+          <div class="trows" id="sendTargets"></div>
+          <div id="formatWarn" class="note note-warn" hidden>This deployment is set up for <b>Avro</b>. JSON messages cannot be read by Avro based Flink tables and Connect converters and end up as errors there.</div>
+          <div class="log" id="sendLog"></div>
+          <p class="res-hint">Sending is by hand: each press sends this dataset one more time. For new data again and again, use <a href="#stream">Live stream</a>.</p>
+        </div>
+      </div>
+      <div class="section-title"><h2>Example rows</h2><p id="pvMeta">Click a row to see every field and the policy.</p></div>
+      <div class="card">
+        <div class="card-head"><div class="tabs" id="pvTabs"><button type="button" class="on" data-t="c">Customers</button><button type="button" data-t="p">Policies</button></div></div>
+        <div id="pvPane"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Live stream ============ -->
+  <section class="view" id="view-stream">
+    <header class="page-head"><div><h1>Live stream</h1><p class="tagline">New customers and updates, one round at a time.</p></div><button type="button" class="linkbtn" id="streamReset">Reset to defaults</button></header>
+    <div class="stream-top">
+      <div class="card pad">
+        <div class="card-top"><div><h2>One round</h2><p class="expert-only">What a single round writes. PostgreSQL keeps the newest {{ "{:,}".format(stream.max_customers) }} customers: a round removes older ones beyond that.</p></div></div>
+        <div class="stack">
+          <div class="fields">
+            <div><label class="lbl" for="sCust">New customers</label><span class="stepper"><button type="button" data-step="-1" tabindex="-1" aria-label="Less">−</button><input type="number" id="sCust" value="{{ stream.customers }}" min="0" max="5000"><button type="button" data-step="1" tabindex="-1" aria-label="More">+</button></span>
+              <div class="hint expert-only">Inserted with one policy each. In the change stream these are <code>c</code> events.</div></div>
+            <div><label class="lbl" for="sUpd">Updates in PostgreSQL</label><span class="stepper"><button type="button" data-step="-1" tabindex="-1" aria-label="Less">−</button><input type="number" id="sUpd" value="{{ stream.updates }}" min="0" max="5000"><button type="button" data-step="1" tabindex="-1" aria-label="More">+</button></span>
+              <div class="hint expert-only" id="sUpdHint">Policy status, claims, contact data, repaired e-mails. In the change stream these are u events.</div></div>
+          </div>
+          <div class="round-go"><div><div class="lbl">Write to</div><div class="row" id="streamSinks"></div></div>
+            <button class="btn btn-primary" type="button" id="streamBtn" onclick="streamOnce()">Run one round now</button></div>
+          <div class="expert-only"><div class="lbl">Data settings <a class="lbl-link" href="#generate">change on Generate</a></div>
+            <div class="row sdata" id="sData"></div>
+            <div class="hint" id="sDataNote"></div></div>
+        </div>
+      </div>
+
+      <div class="card hero stream-hero" id="autoCard">
+        <div class="hero-top"><h2>Repeat</h2><span class="hero-tag" id="autoState">stopped</span></div>
+        <div class="hero-nums one"><div class="n-ok"><b id="autoCount">–</b><span id="autoCountLabel">seconds between rounds</span></div></div>
+        <div class="repeat-row">
+          <label for="autoEvery">Every</label>
+          <span class="stepper"><button type="button" data-step="-1" tabindex="-1" aria-label="Less">−</button><input type="number" id="autoEvery" value="{{ stream.interval }}" min="1" max="3600" aria-label="Seconds between rounds"><button type="button" data-step="1" tabindex="-1" aria-label="More">+</button></span>
+          <span>seconds</span>
+          <div class="chips" id="autoChips"><button type="button" class="chip" data-s="2">2</button><button type="button" class="chip" data-s="5">5</button><button type="button" class="chip" data-s="10">10</button><button type="button" class="chip" data-s="30">30</button><button type="button" class="chip" data-s="60">60</button></div>
+        </div>
+        <div class="repeat-row scen-row expert-only"><span id="scenLbl">Scenario</span>
+          <div class="chips" id="scenChips" role="group" aria-labelledby="scenLbl"><button type="button" class="chip on" data-sc="steady" title="The Generate settings for every round">Steady</button><button type="button" class="chip" data-sc="spike" title="2 minutes with 30 % missing and 15 % malformed e-mail, then back">Spike</button><button type="button" class="chip" data-sc="decay" title="Starts at the spike and falls back to the Generate settings over 3 minutes">Slow decay</button></div>
+        </div>
+        <div class="hero-actions"><button class="btn hero-btn" type="button" id="autoBtn" onclick="toggleAuto()">Start repeating</button></div>
+        <p class="hero-meta expert-only" id="autoHint">Runs in this browser tab, with the values on the left.</p>
+      </div>
+
+      <div class="card pad">
+        <div class="card-top"><div><h2>This session</h2><p class="expert-only">Since this page was opened</p></div></div>
+        <div class="tiles" id="streamTiles"></div>
+      </div>
+    </div>
+
+      <div class="section-title"><h2>Watch the rows travel</h2><p>Every bubble is a real row of the last round. Blue is clean, red breaks a rule. Click a bubble to see the row.</p><span class="grow"></span>
+        <label class="switch" title="One real row is damaged and checked against the Avro schema. It is never sent."><input type="checkbox" id="flowShape" checked><span>Also try a row with the wrong shape</span></label>
+        <button class="btn btn-sm" type="button" id="flowReplay">Play again</button></div>
+      <div class="card flow-card">
+        <div class="flow-stage" id="flowStage"></div>
+        <div class="flow-foot"><div class="flow-errors" id="flowErrors" role="alert" hidden></div><div class="flow-legend" id="flowLegend"></div>
+          <div class="flow-note"><span id="flowRound">Run a round to see its rows travel.</span> <span id="flowNote"></span></div></div>
+        <div class="flow-info">
+          <div class="fi fi-a"><h4>What&rsquo;s happening?</h4><p>A step-by-step view of how streaming data flows, is validated, joined, and turned into curated results.{% if explainer() %} <a href="{{ explainer() }}#/flow" target="_blank" rel="noopener">How the platform does it: the solution guide</a>.{% endif %}</p></div>
+          <div class="fi fi-b"><h4><i class="live-dot"></i> Live Run</h4><p>Rows come from the real round: the customers in PostgreSQL and the events in the Kafka topics are measured where they run (green); everything else is calculated in this page.</p></div>
+          <div class="fi fi-c"><h4>Try it yourself</h4><p>In a streaming round, about {{ "%g"|format(stream.schema_breakers) }} % of the customers sent to Kafka as Avro carry an income as text (&ldquo;about 50k&rdquo; where the schema wants a number): Schema Registry stops them at the wall. With few rows per round that is rare, so switch on &ldquo;Also try a row with the wrong shape&rdquo; to see one stopped in every round.</p></div>
+        </div>
+      </div>
+
+    <div class="expert-only">      {# the Demo view of this page shows the controls and the picture only #}
+    {% include "_repair.html" %}
+    <div class="section-title"><h2>Activity</h2><p>Newest first, the last 30 rounds from this browser. The pod that ran a round also keeps it under <a href="#runs">History</a>.</p></div>
+    <div class="card pad"><div class="log" id="streamLog"><p class="muted">No round yet.</p></div></div>
+
+    {% include "_cron.html" %}
+    </div>
+  </section>
+
+  <!-- ============ Streaming Analytics ============ -->
+  <section class="view" id="view-analytics">
+    <header class="page-head"><div><h1>Streaming Analytics</h1><p class="tagline">What the Kafka topics hold, live. Reads Kafka only, PostgreSQL is not needed.{% if explainer() %} <a href="{{ explainer() }}#/gold" target="_blank" rel="noopener">Bronze, silver and gold explained</a>{% endif %}</p></div>
+      <div class="head-actions">
+        <div class="seg" id="anWindow" role="group" aria-label="Time window"><button type="button" data-min="5">5 min</button><button type="button" data-min="15" class="on">15 min</button><button type="button" data-min="60">1 h</button><button type="button" data-min="360">6 h</button><button type="button" data-min="1440">24 h</button></div>
+        <label class="switch"><input type="checkbox" id="anAuto" checked><span>Auto refresh</span></label>
+        <button class="btn" type="button" id="anRefresh">Refresh</button><span class="an-live wait" id="anLive" title="Server-Sent Events from this pod"><i></i><span>connecting</span></span><span class="muted small" id="anStamp"></span></div></header>
+    <p class="muted small" id="anConsumer" style="margin:-8px 6px 12px"></p>
+    <div id="anNote"></div>
+    <div id="vNote"></div>
+
+    <div class="section-title"><h2>1 · Silver: correct customers <span class="an-tag silver">only rows that pass every rule</span></h2><p id="vCaption">Who the clean customers are. No names, no e-mail addresses, no governance flags.</p></div>
+    <div class="vk-grid" id="sKpis"></div>
+    <div class="an-cols3">
+      <div class="card chx an-card"><div class="chx-head"><h3>Customers by age</h3><span>10-year groups</span></div><div id="sAge"></div></div>
+      <div class="card chx an-card"><div class="chx-head"><h3>Annual income</h3><span>customers per income group</span></div><div id="sIncome"></div></div>
+      <div class="card chx an-card"><div class="chx-head"><h3>Marital status</h3><span>customers</span></div><div id="sMarital"></div></div>
+    </div>
+    <div class="an-cols2">
+      <div class="card chx an-card"><div class="chx-head"><h3>The 10 newest silver records</h3><span>silver.customers</span></div><div id="sTable"></div></div>
+      <div class="card chx an-card"><div class="chx-head"><h3>Top e-mail providers</h3><span>domain only</span></div><div id="sDomains"></div>
+        <div class="chx-head" style="margin-top:20px"><h3>New clean customers per minute</h3><span>from gold</span></div><div id="sTrend"></div></div>
+    </div>
+
+    <div class="section-title"><h2>2 · Failed: wrong customers and the reason <span class="an-tag failed">audit trail</span></h2><p id="fCaption">What was rejected, from which source, and why. One record per broken rule.</p></div>
+    <div class="vk-grid" id="fKpis"></div>
+    <div class="an-cols2">
+      <div class="card chx an-card"><div class="chx-head"><h3>Broken rules</h3><span id="fRulesSub">a customer can break several</span></div><div id="fRules"></div>
+        <div class="chx-head" style="margin-top:20px"><h3>Broken rules per minute</h3><span>silver.violations</span></div><div id="fTrend"></div></div>
+      <div class="card chx an-card"><div class="chx-head"><h3>Broken rules per source</h3><span>in the window</span></div><div id="fSource"></div></div>
+    </div>
+    <div class="card chx an-card"><div class="chx-head"><h3>The 10 newest failed records</h3><span>silver.violations</span></div><div id="fTable"></div></div>
+
+    <div class="section-title"><h2>3 · Gold: aggregated from silver <span class="an-tag gold">KPIs</span></h2><p>Numbers, not rows. Every gold value is computed from silver, so it only counts correct customers. Rejections stay in section 2.</p></div>
+    <div class="vk-grid" id="gKpis"></div>
+    <div class="an-cols2">
+      <div class="card chx an-card"><div class="chx-head"><h3>Per source</h3><span>gold.customer_kpis, one row per source</span></div><div id="gSource"></div>
+        <div class="chx-head" style="margin-top:20px"><h3>Customers over time</h3><span>gold total, kept in this browser</span></div><div id="gTrend"></div></div>
+      <div class="card chx an-card"><div class="chx-head"><h3>Average income per marital status</h3><span>gold.income_by_segment</span></div><div id="gMarital"></div>
+        <div class="chx-head" style="margin-top:20px"><h3>Average income per age group</h3><span>gold.income_by_segment</span></div><div id="gAge"></div></div>
+    </div>
+    <div class="card chx an-card"><div class="chx-head"><h3>The 10 newest gold records</h3><span>gold.customers_per_minute</span></div><div id="gTable"></div></div>
+
+    <div class="section-title"><h2>Policies <span class="an-tag silver">silver.policies_enriched</span></h2><p>Active policies in money terms. The arrow shows the change since the last refresh.</p></div>
+    <div class="vk-grid" id="vKpis"></div>
+    <div class="an-cols">
+      <div class="card chx an-card"><div class="chx-head"><h3>Premium and coverage per policy type</h3><span>active policies</span></div><div id="vType"></div></div>
+      <div class="card chx an-card"><div class="chx-head"><h3>Policies by status</h3><span>all policies</span></div><div id="vStatus"></div></div>
+      <div class="card chx an-card"><div class="chx-head"><h3>Claims</h3><span>policies by number of claims</span></div><div id="vClaims"></div></div>
+    </div>
+    <div class="section-title"><h2>Values over time</h2><p>Active policies, total premium and clean customers in the chosen window. One sample every 15 s while this page is open, kept in the pod's memory.</p></div>
+    <div class="an-cols3" id="vTrend"></div>
+    <div class="section-title"><h2>Live values</h2><p>The newest changes of any topic, newest first.</p>
+      <select id="vTopic" aria-label="Topic"><option value="silver_policies">silver.policies_enriched</option><option value="silver_customers">silver.customers</option><option value="silver_violations">silver.violations</option><option value="gold_kpis">gold.customer_kpis</option><option value="gold_segments">gold.income_by_segment</option><option value="gold_minute">gold.customers_per_minute</option></select></div>
+    <div class="card"><div id="vTable"></div></div>
+
+    <div class="section-title"><h2>Pipeline activity</h2><p>How many records the topics receive. This is about events, not about values.</p></div>
+    <div class="kpis" id="anKpis"></div>
+    <div class="section-title"><h2>Events per second</h2><p id="anRateSub">New records per topic over time. The pod samples the topic offsets every few seconds and keeps them in memory.</p></div>
+    <div class="card chx an-card"><div id="anRate"></div><div class="an-legend" id="anLegend"></div></div>
+    <div class="section-title"><h2>Newest records</h2><p>Newest first. New rows are highlighted for a moment.</p>
+      <select id="anTopic" aria-label="Topic"><option value="silver_customers">silver.customers</option><option value="silver_policies">silver.policies_enriched</option><option value="silver_violations">silver.violations</option><option value="bronze_customers">bronze customers (CDC)</option><option value="bronze_policies">bronze policies (CDC)</option><option value="direct_customers">direct customers</option><option value="direct_policies">direct policies</option><option value="gold_kpis">gold.customer_kpis</option><option value="gold_segments">gold.income_by_segment</option><option value="gold_minute">gold.customers_per_minute</option></select></div>
+    <div class="card"><div id="anTable"></div></div>
+  </section>
+
+  <!-- ============ Validate ============ -->
+  <section class="view" id="view-validate">
+    <header class="page-head"><div><h1>Validate pipeline</h1><p class="tagline">The deep check, from the database to the Flink statements.</p></div>
+      <div class="head-actions"><label class="switch" title="Write one test message and read it back"><input type="checkbox" id="canary" checked><span>Round-trip message</span></label>
+        <button class="btn btn-primary" id="valBtn" type="button" onclick="validate()">Run validation</button></div></header>
+    <div class="val-intro">
+      <div class="card pad">
+        <h2>What this does</h2>
+        <p>Connections tells you whether each service answers. This page goes further and asks whether the <b>whole chain</b> works: is the database set up for change capture, did every row arrive in Kafka, are the schemas registered, is the connector running, are the Flink statements alive, and do the numbers match from stage to stage.</p>
+        <p>Everything is read only, with one exception you can switch off: the round-trip message.</p>
+      </div>
+      <div class="card pad tint-lilac">
+        <h2>What is the round-trip message?</h2>
+        <p>One small test message is written to the topic <code>{{ stream.canary_topic }}</code> and read back with a new consumer group. If it comes back, producing, the listener address the brokers hand out, the access rules and fetching all work. A broker can answer a login and still fail at exactly these points.</p>
+        <p>It never touches the customer or policy topics. Switch it off for a strictly read-only run.</p>
+      </div>
+    </div>
+    <div class="kpis" id="valSummary"></div>
+    <div class="val-grid" id="valAreas"></div>
+  </section>
+
+  <!-- ============ History ============ -->
+  <section class="view" id="view-runs">
+    <header class="page-head"><div><h1>History</h1><p class="tagline">What ran, what was generated, and what is in the database now.</p></div>
+      <div class="head-actions"><span class="muted small" id="runsStamp"></span><button class="btn" type="button" id="runsRefresh" onclick="loadHistory(true)">Refresh</button></div></header>
+    <div class="kpis" id="runStats"></div>
+    {% include "_charts.html" %}
+
+    <div class="section-title"><h2>Streaming rounds</h2><p>Rounds started on the Live stream page or through the API, as the pod that answers remembers them (the last 2000, lost when the pod restarts), plus a copy in this browser. Rounds of the scheduled CronJob run in their own pods and are not listed here. Nothing is written to your database.</p></div>
+    <div class="card">
+      <div class="card-pad" id="runChartBox"><div class="runchart" id="runChart"></div><div class="runchart-legend"><span><i class="ok"></i>successful round</span><span><i class="bad"></i>failed round</span><span>bar height: duration</span></div></div>
+      <div id="runTable"></div>
+    </div>
+
+    <div class="section-title"><h2>Generated datasets</h2><p id="jobsNote">Files from the Generate page that are still on the volume.</p></div>
+    <div class="card"><div id="jobTable"></div></div>
+
+    <div class="section-title"><h2>Rows in PostgreSQL</h2><p>Customers with their policy as they are in the database now, read only. Click a row to see every value.</p><span class="grow"></span>
+      <div class="seg" id="rowFilter"><button type="button" class="on" data-f="">Last written</button><button type="button" data-f="flagged">With a defect</button><button type="button" data-f="changed">Changed by an update</button></div></div>
+    <div class="card"><div id="rowTable"></div></div>
+  </section>
+
+  <!-- ============ Logs ============ -->
+  <section class="view" id="view-logs">
+    <header class="page-head"><div><h1>Logs</h1><p class="tagline">What this pod did. Every request has an id you can follow through its lines.</p></div>
+      <div class="head-actions"><span class="muted small" id="logStamp"></span>
+        <label class="switch"><input type="checkbox" id="logAuto" checked><span>Refresh every 3 seconds</span></label>
+        <button class="btn" type="button" id="logDownload">Download as text</button></div></header>
+    <div class="kpis" id="logStats"></div>
+    <div class="card">
+      <div class="card-pad log-bar">
+        <div class="seg" id="logFilter"><button type="button" class="on" data-l="DEBUG">Everything</button><button type="button" data-l="INFO">Info and above</button><button type="button" data-l="WARNING">Warnings and errors</button><button type="button" data-l="ERROR">Errors only</button></div>
+        <input type="search" id="logSearch" placeholder="Search an event, a text or a request id" aria-label="Search the log">
+        <span class="grow"></span>
+        <label class="log-level"><span>This pod writes</span>
+          <select id="logLevel" aria-label="Log level of this pod"><option value="DEBUG">everything (DEBUG)</option><option value="INFO">normal (INFO)</option><option value="WARNING">warnings and errors</option><option value="ERROR">errors only</option></select></label>
+      </div>
+      <div id="logTable"></div>
+    </div>
+    <p class="hint foot-note" id="logNote"></p>
+  </section>
+
+  <!-- ============ Guide ============ -->
+  <section class="view" id="view-guide">
+    <header class="page-head"><div><h1>Guide</h1><p class="tagline">What the data looks like, and how to join it.</p></div></header>
+    {% include "_guide.html" %}
+  </section>
+
+{% include "_foot.html" %}
+</div></main>
+</div>
+
+<!-- ============ connection editor (modal) ============ -->
+<div class="modal" id="drawer" hidden>
+  <div class="scrim" data-close></div>
+  <div class="modal-panel xl" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="modal-head"><div class="svc-icon" id="drawerIcon"></div><div class="grow"><h2 id="drawerTitle"></h2><p id="drawerRole"></p></div>
+      <span id="drawerPill"></span>
+      <button class="icon-btn flat" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-tabs tabs" id="drawerTabs"></div>
+    <div class="modal-body" id="drawerBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-danger" type="button" id="drawerReset">Reset to environment</button>
+      <span class="grow"></span>
+      <button class="btn" type="button" id="drawerClose" data-close>Close</button>
+      <button class="btn" type="button" id="drawerTest">Test connection</button>
+      <button class="btn btn-primary" type="button" id="drawerSave">Save and use</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ dialog: confirm, record, details ============ -->
+<div class="chx-tip" id="chxTip" hidden></div>      <!-- shared by the charts of History and Analytics: outside the views, which hide their content -->
+<div class="modal top" id="dlg" hidden>
+  <div class="scrim" data-dlg-close></div>
+  <div class="modal-panel" id="dlgPanel" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="modal-head"><div class="grow"><h2 id="dlgTitle"></h2><p id="dlgSub"></p></div>
+      <button class="icon-btn flat" type="button" data-dlg-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body" id="dlgBody"></div>
+    <div class="modal-foot" id="dlgFoot"></div>
+  </div>
+</div>
+
+<script>window.DATAGEN = {kafkaDefaultFormat: {{ kafka_default_format|tojson }}, stream: {{ stream|tojson }}, explainer: {{ explainer()|tojson }}};</script>
+<script src="/static/logos.js?v={{ asset_v }}"></script>
+<script src="/static/app.js?v={{ asset_v }}"></script>
+<script src="/static/flow.js?v={{ asset_v }}"></script>
+<script src="/static/demo.js?v={{ asset_v }}"></script>
+<script src="/static/schematools.js?v={{ asset_v }}"></script>
+<script src="/static/repair.js?v={{ asset_v }}"></script>
+<script src="/static/charts.js?v={{ asset_v }}"></script>
+<script src="/static/cron.js?v={{ asset_v }}"></script>
+<script src="/static/analytics.js?v={{ asset_v }}"></script>
+</body></html>

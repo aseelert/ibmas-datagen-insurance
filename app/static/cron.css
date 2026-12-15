@@ -1,0 +1,22 @@
+/* cron: the scheduled stream card on the Live stream page. */
+.cron-why{margin-top:12px;padding:10px 14px;border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink-2);font-size:13px;line-height:1.5}
+.cron-live{display:flex;flex-direction:column;gap:20px}
+.cron-live h2{font-size:17px}
+.cron-live h3{font-size:15px;font-weight:600}
+.cron-head{flex:none;flex-wrap:nowrap;justify-content:flex-end}
+.cron-runs{border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+.cron-runs .tablewrap{overflow-x:auto}
+.cron-pad{margin:0;padding:14px 18px}
+.cron-form{display:flex;flex-direction:column;gap:18px;padding:22px 24px;border-radius:var(--radius);background:var(--surface-2)}
+.cron-form .stepper{background:var(--surface)}
+.cron-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cron-defects{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cron-sub{font-weight:500;color:var(--ink-2)}
+.cron-fields .hint{min-height:2.6em}
+#cronSinks{gap:12px 28px}
+.cron-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:1180px){.cron-fields,.cron-defects{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.cron-fields,.cron-defects{grid-template-columns:minmax(0,1fr)}.cron-head{flex-wrap:wrap}}
+.cron-sum{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}.cron-sum b{color:var(--ink)}
+.cron-now{display:flex;align-items:flex-start;gap:16px;justify-content:space-between}.cron-now .btn{flex:none}
+.cron-warn{display:block;margin-top:10px;padding:10px 14px;border-radius:var(--radius-sm);background:var(--warn-bg,#fff6e0);color:var(--ink);font-size:13px;line-height:1.5}

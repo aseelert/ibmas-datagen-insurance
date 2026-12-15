@@ -1,0 +1,37 @@
+/* schematools: export, register and evolution demo inside the Schema versions tab. Classes start with st-. */
+.st-wrap{display:flex;flex-direction:column;gap:16px}
+.st-card{border:1px solid var(--line);border-radius:var(--radius-sm);padding:18px 20px;display:flex;flex-direction:column;gap:14px;background:var(--surface)}
+.st-head h3{font-size:15px}.st-head p{color:var(--ink-3);font-size:13px;margin-top:2px}
+.st-sub code{font-size:12.5px}
+.st-body{display:flex;flex-direction:column;gap:12px;min-width:0}
+.st-lead{padding:12px 16px;border-radius:12px;background:var(--p-lilac);color:var(--ink-2);font-size:13px;line-height:1.55}
+.st-lead b{color:var(--ink)}
+
+.st-missing{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;justify-content:space-between}
+.st-missing-text{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 320px}.st-missing-text b{font-weight:600}
+.st-missing-out{flex:1 1 100%;margin:0}
+
+.st-item{padding:12px 14px;border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:5px;min-width:0}
+.st-item-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.st-item-name{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}.st-item-name b{font-size:14px}
+.st-actions{display:flex;flex-wrap:wrap;gap:8px}
+.st-actions .btn{min-width:112px}
+.st-copied{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}.st-copied:hover{background:var(--ok-bg)}
+.st-peek summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink-2);padding:2px 0}
+.st-peek pre{margin:8px 0 0;padding:12px 14px;max-height:220px;overflow:auto;border-radius:10px;background:var(--surface);border:1px solid var(--line);font:12px/1.55 var(--mono);color:var(--ink-2);white-space:pre}
+.st-by-hand textarea{width:100%;font:12px/1.5 var(--mono);border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;background:var(--surface);color:var(--ink);resize:vertical}
+
+.st-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.st-step{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid transparent}
+.st-step.st-next{border-color:var(--accent);background:var(--accent-soft)}
+.st-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line-2);font:600 12.5px var(--sans);color:var(--ink-2)}
+.st-next .st-n{background:var(--accent);border-color:var(--accent);color:#fff}
+.st-step-main{display:flex;flex-direction:column;gap:2px;min-width:0}.st-step-main b{font-size:13.5px}.st-step-main span{font-size:12.5px;color:var(--ink-3)}
+.st-step .btn{min-width:96px}
+.st-out{grid-column:1/-1;margin-top:4px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.st-out>b{display:inline}
+.st-diff{font-size:12.5px;color:inherit;opacity:.85}
+.st-try{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;gap:6px;color:var(--ink-2)}
+.st-try-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--ink)}
+.st-why{margin:0;padding-left:18px;font:12px/1.55 var(--mono);color:var(--ink-2);overflow-wrap:anywhere}
+.st-state{display:flex;flex-direction:column;gap:10px}

@@ -1,0 +1,54 @@
+# ibmas-datagen-insurance
+
+**Insurance Bublex**, a generator for fake insurance customers and policies (English and German, with deliberate data-quality
+defects). It writes them to PostgreSQL, Kafka (Avro with Schema Registry, or JSON) and Oracle, and validates the streaming
+pipeline behind them: brokers, Schema Registry, Kafka Connect with Debezium, Flink and governance. Web UI, REST API and an MCP
+server in one container.
+
+Documentation: **https://aseelert.github.io/ibmas-datagen-insurance/**
+
+This repository holds the code and is the only place where the image is built. The image is on Docker Hub as
+[`aseelert/insurance-data-generator`](https://hub.docker.com/r/aseelert/insurance-data-generator). These repositories run it:
+
+| Repository | Platform |
+|---|---|
+| [ibmas-confluent-docker-all-in-one](https://github.com/aseelert/ibmas-confluent-docker-all-in-one) | Confluent Platform with Docker Compose on a laptop (OrbStack, Docker Desktop, Linux) |
+| [ibmas-confluent-openshift](https://github.com/aseelert/ibmas-confluent-openshift) | Confluent Platform on OpenShift (Confluent for Kubernetes, CMF) |
+
+## Quick start
+
+```bash
+git clone https://github.com/aseelert/ibmas-datagen-insurance.git && cd ibmas-datagen-insurance
+docker compose up -d --build        # Kafka, Schema Registry, PostgreSQL 18 and the generator
+open http://localhost:8087
+```
+
+Run only the image against your own Kafka and PostgreSQL:
+
+```bash
+cp .env.example .env                # addresses and passwords
+docker run -d -p 8087:8087 --env-file .env docker.io/aseelert/insurance-data-generator:CFK-ORA-PG
+```
+
+## Build
+
+```bash
+scripts/build.sh                                 # local build for this machine
+scripts/build.sh --push --tag 2.0.0 --latest     # linux/amd64 + linux/arm64, pushed to Docker Hub
+pip install -r requirements-dev.txt && pytest    # tests, no services needed
+```
+
+See [Build it yourself](https://aseelert.github.io/ibmas-datagen-insurance/build/) for every option and the release checklist.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `app/` | FastAPI application, generator, sinks, validation, CLI (`python -m app.cli serve|init-db|stream|validate|schemas`) |
+| `schemas/` | Avro value schemas (`customer.avsc`, `policy.avsc`) |
+| `tests/` | pytest tests |
+| `scripts/build.sh` | Image build and push |
+| `docker-compose.yml` | Small local test stack |
+| `docs/`, `mkdocs.yml` | Documentation site (MkDocs Material), published by `.github/workflows/docs.yml` |
+
+The web page and the API have no login. Run it in a lab, or put authentication in front of it.

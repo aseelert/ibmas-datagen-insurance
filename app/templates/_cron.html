@@ -1,0 +1,9 @@
+    <div id="cronBox" data-duration="{{ stream.duration }}">
+    <div class="section-title"><h2>Scheduled stream in the cluster</h2><p>The same rounds, started by a CronJob on OpenShift without this page. It has its own values, from the environment; the two panels at the top only drive this browser tab.</p></div>
+    <div class="card pad" id="cronFallback">
+      <p class="cron-sum">Every minute a run starts and loops for {{ stream.duration }} s: a round every <b>{{ stream.interval }} s</b> with <b>{{ stream.customers }} new customers</b> and <b>{{ stream.updates }} updates</b>, written to <b>{{ stream.sinks|join(', ') or 'nothing' }}</b>, {{ 'German' if stream.locale == 'de' else 'English (US)' }}, defects {{ '%g'|format(stream.quality_rules.missing_emails) }} / {{ '%g'|format(stream.quality_rules.malformed_emails) }} / {{ '%g'|format(stream.quality_rules.missing_marital_status) }} / {{ '%g'|format(stream.quality_rules.out_of_range_ages) }} % (no e-mail, malformed e-mail, no marital status, age out of range). PostgreSQL keeps the newest {{ '{:,}'.format(stream.max_customers) if stream.max_customers else 'all' }} customers.</p>
+      <p class="hint" style="margin-top:10px">These are the <code>STREAM_*</code> variables of the ConfigMap. A CronJob cannot start more often than once a minute, so one run loops.</p>
+      <p class="cron-why" id="cronWhy" hidden></p>
+    </div>
+    <div class="card pad cron-live" id="cronLive" hidden></div>
+    </div>

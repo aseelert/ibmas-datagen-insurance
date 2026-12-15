@@ -1,0 +1,25 @@
+{# Icon rail shared by the application and the standalone documentation pages. `standalone` pages use plain links. #}
+{% macro item(view, label, icon) -%}
+<a {% if standalone %}href="/#{{ view }}"{% else %}href="#{{ view }}" data-view="{{ view }}"{% endif %}{% if active == view %} class="on"{% endif %} title="{{ label }}"><span class="ico">{{ icon|safe }}{% if view == 'connections' and not standalone %}<span class="nav-badge" id="navBadge" hidden></span>{% endif %}</span><span class="lab">{{ label }}</span></a>
+{%- endmacro %}
+<aside class="side">
+  <a class="brand" href="/" title="Insurance Bublex"><img class="brand-logo" src="/static/logo.svg?v={{ asset_v }}" alt="Insurance Bublex" width="46" height="46"></a>
+  <nav class="nav" id="nav">
+    {{ item('demo', 'Demo', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.500v15l12-7.500z"/></svg>') }}
+    {{ item('connections', 'Connections', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg>') }}
+    {{ item('generate', 'Generate', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.500 2.500M15.500 15.500 18 18M6 18l2.500-2.500M15.500 8.500 18 6"/></svg>') }}
+    {{ item('stream', 'Live stream', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2.500-6 4 12 3-9 1.500 3H21"/></svg>') }}
+    {{ item('analytics', 'Analytics', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/><path d="m13 8 3-3 3 3"/></svg>') }}
+    {{ item('validate', 'Validate', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.500 6v5.500c0 4.400 3.100 8 7.500 9.500 4.400-1.500 7.500-5.100 7.500-9.500V6L12 3z"/><path d="m9 12 2.200 2.200L15.200 10"/></svg>') }}
+    {{ item('runs', 'History', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></svg>') }}
+    {{ item('logs', 'Logs', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.500h14M5 10h9M5 14.500h14M5 19h6"/></svg>') }}
+    <span class="nav-sep"></span>
+    {{ item('guide', 'Guide', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.500h9.500A3.500 3.500 0 0 1 18 8v11.500H8.500A3.500 3.500 0 0 1 5 16V4.500z"/><path d="M5 16a3.500 3.500 0 0 1 3.500-3.500H18"/></svg>') }}
+    <a href="/api-docs"{% if active == 'api' %} class="on"{% endif %} title="API reference"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.500 8-4 4 4 4M15.500 8l4 4-4 4M13.500 5l-3 14"/></svg></span><span class="lab">API</span></a>
+    {% if explainer() %}<a href="{{ explainer() }}" target="_blank" rel="noopener" title="Solution guide: how Kafka, Debezium, Schema Registry and Flink work together (opens in a new tab)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.800M12 16.600v.1"/></svg></span><span class="lab">Explainer</span></a>{% endif %}
+    <a href="/swagger" title="OpenAPI (Swagger)"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v4.500A1.500 1.500 0 0 1 16.500 20h-11A1.500 1.500 0 0 1 4 18.500v-11A1.500 1.500 0 0 1 5.500 6H10"/></svg></span><span class="lab">OpenAPI</span></a>
+  </nav>
+  <div class="side-foot">
+    <a class="avatar" href="https://github.com/aseelert" target="_blank" rel="noopener" title="Alexander Seelert on GitHub">AS</a>
+  </div>
+</aside>

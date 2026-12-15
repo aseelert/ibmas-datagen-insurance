@@ -1,0 +1,697 @@
+{# Guide content. Included in the application (view "Guide") and in the standalone page /docs. Styled by static/guide.css. Diagrams are inline SVG.
+   The ids g-... are link targets (also from other pages): keep them. #}
+{% raw %}
+<div class="guide g-guide">
+
+  <!-- ================= intro ================= -->
+  <header class="g-hero">
+    <div class="g-hero-text">
+      <p class="g-hero-tag">Insurance Bublex</p>
+      <h2>Two record types, one key, four defects you can plant</h2>
+      <p>Insurance Bublex writes customers with one policy each and plants data quality defects at the rate you set. This guide describes the records, the options and the targets, compares four ways to run Kafka, and walks through two batch jobs and two streaming pipelines that join and check the data.</p>
+      <div class="g-hero-links">
+        <a href="#g-data">Start with the data</a>
+        <a href="#g-platforms">Platforms</a>
+        <a href="#g-etl">Batch examples</a>
+        <a href="#g-contract">Streaming examples</a>
+      </div>
+    </div>
+    <dl class="g-hero-nums">
+      <div><dt>record types</dt><dd>2</dd></div>
+      <div><dt>join key</dt><dd>1</dd></div>
+      <div><dt>defects</dt><dd>4</dd></div>
+      <div><dt>examples</dt><dd>4</dd></div>
+    </dl>
+  </header>
+
+  <!-- ================= contents ================= -->
+  <nav class="toc" aria-label="Guide contents">
+    <span class="toc-h">On this page</span>
+    <div class="toc-g"><b>The data</b>
+      <a href="#g-data"><span class="tl">Customers and policies</span><span class="ts">Records</span></a>
+      <a href="#g-options"><span class="tl">Options and their effect</span><span class="ts">Options</span></a>
+      <a href="#g-targets"><span class="tl">Targets and connections</span><span class="ts">Targets</span></a>
+    </div>
+    <div class="toc-g"><b>Platforms</b>
+      <a href="#g-platforms"><span class="tl">Kafka platforms compared</span><span class="ts">Platforms</span></a>
+      <a href="#g-registry"><span class="tl">Why a Schema Registry</span><span class="ts">Registry</span></a>
+    </div>
+    <div class="toc-g"><b>Batch ETL</b>
+      <a href="#g-etl"><span class="tl">Join and enrich</span><span class="ts">ETL join</span></a>
+      <a href="#g-etl-dq"><span class="tl">Split clean rows and rejects</span><span class="ts">ETL rejects</span></a>
+    </div>
+    <div class="toc-g"><b>Streaming</b>
+      <a href="#g-contract"><span class="tl">Block wrong values</span><span class="ts">Flink gates</span></a>
+      <a href="#g-enrich"><span class="tl">Silver and gold joins</span><span class="ts">Flink joins</span></a>
+    </div>
+    <div class="toc-g"><b>Tools</b>
+      <a href="#g-mcp"><span class="tl">MCP and Debezium objects</span><span class="ts">MCP</span></a>
+    </div>
+  </nav>
+
+  <div class="doc g-doc">
+
+    <!-- ================= data model ================= -->
+    <section class="card g-sec" id="g-data">
+      <header class="g-head">
+        <p class="eyebrow">The data</p>
+        <h2>Customers and policies</h2>
+        <p class="g-lead">Insurance Bublex writes two record types. Every customer gets exactly one policy, and the policy points back to the customer through <code>CustID</code>. Every join in this guide uses that one key.</p>
+      </header>
+
+      <div class="g-entities">
+        <div class="g-entity g-lilac">
+          <header><h3>Customer</h3><span class="tag">16 fields + Locale</span></header>
+          <ul>
+            <li><b>CustID</b><span>int</span><em>key</em></li>
+            <li><b>FirstName</b></li>
+            <li><b>LastName</b></li>
+            <li><b>Gender</b></li>
+            <li><b>DateOfBirth</b><span>ISO date</span><i class="r-outofrangeage" title="can carry: age out of range"></i></li>
+            <li><b>StreetAddress</b></li>
+            <li><b>City</b></li>
+            <li><b>PhoneNumber</b></li>
+            <li><b>EmailAddress</b><span>nullable</span><i class="r-missingmail" title="can carry: missing e-mail"></i><i class="r-wrongmail" title="can carry: malformed e-mail"></i></li>
+            <li><b>MaritalStatus</b><span>nullable</span><i class="r-missingmarital" title="can carry: missing marital status"></i></li>
+            <li><b>Occupation</b></li>
+            <li><b>DateJoined</b></li>
+            <li><b>AnnualIncome</b></li>
+            <li><b>HealthStatus</b></li>
+            <li><b>PreferredContact</b></li>
+            <li><b>Governance</b><span>info only</span></li>
+            <li><b>Locale</b><span>Kafka and PostgreSQL</span></li>
+          </ul>
+        </div>
+        <div class="g-entity g-blue">
+          <header><h3>Policy</h3><span class="tag">14 fields + Locale</span></header>
+          <ul>
+            <li><b>ContractID</b><span>int</span><em>key</em></li>
+            <li><b>CustID</b><span>to Customer</span><em>key</em></li>
+            <li><b>PolicyType</b></li>
+            <li><b>PolicyStartDate</b></li>
+            <li><b>PolicyEndDate</b></li>
+            <li><b>PremiumAmount</b></li>
+            <li><b>CoverageAmount</b></li>
+            <li><b>Deductible</b></li>
+            <li><b>PolicyStatus</b></li>
+            <li><b>ClaimCount</b></li>
+            <li><b>LastPaymentDate</b></li>
+            <li><b>InsurerName</b></li>
+            <li><b>PaymentFrequency</b></li>
+            <li><b>SpecialBenefits</b></li>
+            <li><b>Locale</b><span>Kafka and PostgreSQL</span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="g-legend">
+        <span><em>key</em> identifies the row or points to it</span>
+        <span><b>Locale</b> is the language of the row: <code>en</code> or <code>de</code> in Kafka messages, <code>en_US</code> or <code>de</code> in the PostgreSQL column <code>locale</code>. Files and the preview do not carry it.</span>
+        <span>A dot marks a field that can carry a planted defect:</span>
+        <span><i class="r-missingmail"></i>missing e-mail</span>
+        <span><i class="r-wrongmail"></i>malformed e-mail</span>
+        <span><i class="r-missingmarital"></i>missing marital status</span>
+        <span><i class="r-outofrangeage"></i>age out of range</span>
+      </p>
+
+      <div class="g-note g-lilac">
+        <span class="g-note-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2.500 2.500M14 9l1.500 1.500"/></svg></span>
+        <h4>Governance is the answer key, not a rule input</h4>
+        <p><code>Governance</code> is an information column for the person looking at the data. It names the defects the generator planted in that row, so a wrong value is easy to spot. Data quality rules work on the real fields: e-mail, marital status, date of birth. No rule in this guide reads <code>Governance</code>.</p>
+      </div>
+
+      <div class="g-example">
+        <p class="g-example-cap">Example: two customers and their policies</p>
+        <div class="g-row g-stack">
+          <figure class="g-tbl"><figcaption>customer</figcaption><table>
+            <tr><th>CustID</th><th>LastName</th><th>EmailAddress</th><th>Governance</th></tr>
+            <tr><td class="key">1041</td><td>Berg</td><td>anna.berg@mail.de</td><td></td></tr>
+            <tr><td class="key">1042</td><td>Keller</td><td class="bad">null</td><td>missingmail</td></tr></table></figure>
+          <span class="g-op">1 : 1 <small>on CustID</small></span>
+          <figure class="g-tbl"><figcaption>policy</figcaption><table>
+            <tr><th>ContractID</th><th>CustID</th><th>PolicyType</th><th>PremiumAmount</th></tr>
+            <tr><td>1041</td><td class="key">1041</td><td>Health Coverage</td><td>4953.60</td></tr>
+            <tr><td>1042</td><td class="key">1042</td><td>Senior Health</td><td>7861.20</td></tr></table></figure>
+        </div>
+        <p class="g-example-note">In a file download the ids start at 1. In PostgreSQL and Oracle a sequence assigns new ids, and each policy receives the new id of its customer, so the relation survives.</p>
+      </div>
+    </section>
+
+    <!-- ================= options ================= -->
+    <section class="card g-sec" id="g-options">
+      <header class="g-head">
+        <p class="eyebrow">The data</p>
+        <h2>Options and their effect</h2>
+        <p class="g-lead">Each percentage is the chance that one customer receives that defect. The defects are independent, so a customer can carry several. The <a href="#generate">Generate</a> page shows the expected numbers and an example row for each defect before you start.</p>
+      </header>
+
+      <h3>Defects you can plant</h3>
+      <table class="ref g-opt">
+        <tr><th>Option</th><th>What changes in the record</th><th>Governance shows</th><th>What it breaks downstream</th></tr>
+        <tr><td><i class="g-sw r-missingmail"></i>Missing e-mail</td><td><code>EmailAddress</code> is null. In CSV the cell is empty.</td><td><span class="g-flag r-missingmail">missingmail</span></td><td>NOT NULL columns and required Avro fields reject the row. A join on e-mail drops it.</td></tr>
+        <tr><td><i class="g-sw r-wrongmail"></i>Malformed e-mail</td><td>The top-level domain is cut off: <code>anna.berg@mail</code>.</td><td><span class="g-flag r-wrongmail">wrongmail</span></td><td>Passes every type check; only a pattern rule finds it. Applied after "Missing e-mail", so the two never overlap.</td></tr>
+        <tr><td><i class="g-sw r-missingmarital"></i>Missing marital status</td><td><code>MaritalStatus</code> is null.</td><td><span class="g-flag r-missingmarital">missingmarital</span></td><td>GROUP BY shows a null group. Lookups against a code table find no match.</td></tr>
+        <tr><td><i class="g-sw r-outofrangeage"></i>Age out of range</td><td><code>DateOfBirth</code> gives an age below the normal minimum or above the normal maximum. The normal range is 18 to 90 by default; planted ages go down to 0 and up to 120.</td><td><span class="g-flag r-outofrangeage">outofrangeage</span></td><td>The date itself is valid. Only a business rule on the computed age finds it.</td></tr>
+      </table>
+      <p class="g-fine">The <code>Governance</code> value is information for the reader. A rule checks the field named in the second column, never the <code>Governance</code> column.</p>
+
+      <h3>Dataset settings</h3>
+      <table class="ref g-set">
+        <tr><th>Setting</th><th>What it changes</th><th>What to keep in mind</th></tr>
+        <tr><td>Language</td><td>German names, cities, policy types and status values instead of US ones.</td><td>CSV gets German headers and <code>dd.mm.yyyy</code> dates. Oracle writes to the <code>_DE</code> tables with German column names. Kafka and PostgreSQL keep English field names and ISO dates.</td></tr>
+        <tr><td>Customers</td><td>10 to 100,000 customers, and the same number of policies.</td><td>Sending 100,000 records takes minutes for Oracle and PostgreSQL. Kafka needs seconds.</td></tr>
+        <tr><td>Age that counts as normal</td><td>Moves the border between a clean age and an out-of-range age.</td><td>The Flink statements and SQL examples here check 18 to 90. If you change the range, change those rules as well, or the pipeline rejects rows that count as clean here.</td></tr>
+      </table>
+
+      <div class="g-note g-green">
+        <span class="g-note-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>
+        <h4>Ages are exact</h4>
+        <p>A customer generated as 40 is 40 years old today. A rule on the date of birth in SQL or Flink therefore finds exactly the planted rows.</p>
+      </div>
+    </section>
+
+    <!-- ================= targets ================= -->
+    <section class="card g-sec" id="g-targets">
+      <header class="g-head">
+        <p class="eyebrow">The data</p>
+        <h2>Targets and connections</h2>
+        <p class="g-lead">Every address comes from an environment variable. The <a href="#connections">Connections</a> page shows the active value and lets you replace it for this page and the API. A replacement is stored on the shared volume; scheduled jobs keep the environment.</p>
+      </header>
+
+      <h3>One producer, three kinds of Kafka</h3>
+      <p>The producer code is identical. What differs is the address, the security settings and who signs the certificates. Set <code>KAFKA_FLAVOR</code> (on the Connections page: Kind of cluster), or let it be detected from the addresses. What each platform adds around the brokers is compared in <a href="#g-platforms">the next section</a>.</p>
+      <div class="g-fit">
+      <table class="ref g-env">
+        <tr><th>Variable</th><th>Apache Kafka</th><th>Confluent Platform</th><th>Confluent Cloud</th></tr>
+        <tr><td>KAFKA_BOOTSTRAP_SERVERS</td><td><code>localhost:9092</code></td><td><code>kafka.confluent.<wbr>svc.cluster.local:9071</code></td><td><code>pkc-xxxxx.<wbr>eu-central-1.aws.<wbr>confluent.cloud:9092</code></td></tr>
+        <tr><td>KAFKA_SECURITY_PROTOCOL</td><td><code>PLAINTEXT</code>, or what your listener uses</td><td><code>SASL_SSL</code></td><td><code>SASL_SSL</code>, nothing else is accepted</td></tr>
+        <tr><td>KAFKA_SASL_USERNAME<br> KAFKA_SASL_PASSWORD</td><td>empty</td><td>a PLAIN user, or <code>KAFKA_SASL_<wbr>CREDENTIALS_FILE</code> pointing to the mounted CFK secret</td><td>the cluster API key and its secret</td></tr>
+        <tr><td>KAFKA_SSL_CA_LOCATION</td><td>empty</td><td>the platform CA, for example <code>/etc/datagen-ca/<wbr>tls.crt</code></td><td>empty: the certificates come from a public CA</td></tr>
+        <tr><td>KAFKA_SCHEMA_REGISTRY_URL</td><td>optional, <code>http://localhost:8081</code></td><td><code>https://schemaregistry.<wbr>confluent.svc.<wbr>cluster.local:8081</code></td><td><code>https://psrc-xxxxx.<wbr>eu-central-1.aws.<wbr>confluent.cloud</code></td></tr>
+        <tr><td>KAFKA_SCHEMA_REGISTRY_API_KEY<br> KAFKA_SCHEMA_REGISTRY_API_SECRET</td><td>empty</td><td>only when the registry asks for basic authentication</td><td>the Schema Registry API key. It is a different key than the cluster key.</td></tr>
+        <tr><td class="g-plain">Topics</td><td>replication factor is capped to the number of brokers</td><td>replication factor 3, min ISR 2</td><td>replication factor 3</td></tr>
+        <tr><td class="g-plain">Connect and Flink checks</td><td>not used</td><td><code>CONNECT_URL</code>, <code>CMF_URL</code></td><td>not covered: Confluent Cloud manages connectors and Flink through its own cloud API</td></tr>
+      </table>
+      </div>
+      <p>Schema Registry, Kafka Connect and Flink each have a switch of their own: <code>SCHEMA_REGISTRY_ENABLED</code>, <code>CONNECT_ENABLED</code> and <code>FLINK_ENABLED</code>, all true by default. On the Connections page it is the switch on the card. Schema Registry and Flink also count as off while Kafka is off, Kafka Connect (Debezium) while Kafka or PostgreSQL is off. With the registry off and <code>KAFKA_MESSAGE_FORMAT=auto</code> the messages are JSON; while the format is set to Avro the registry cannot be switched off.</p>
+
+      <h3>Databases</h3>
+      <div class="g-dbs">
+        <div class="g-db">
+          <header><h4>PostgreSQL</h4></header>
+          <dl>
+            <dt>Variables</dt><dd><code>POSTGRES_HOST</code> <code>_PORT</code> <code>_DB</code> <code>_SCHEMA</code> <code>_USER</code> <code>_PASSWORD</code> <code>_SSLMODE</code></dd>
+            <dt>JDBC form</dt><dd><code class="g-block">POSTGRES_JDBC_URL=<wbr>jdbc:postgresql:<wbr>//host:5432/insurance<wbr>?sslmode=require<wbr>&amp;currentSchema=insurance</code></dd>
+            <dt>Tables</dt><dd><code>customers</code> <code>policies</code> (nothing else is created; the round history lives in the pod's memory), snake case columns, REPLICA IDENTITY FULL for Debezium</dd>
+          </dl>
+        </div>
+        <div class="g-db">
+          <header><h4>Oracle</h4></header>
+          <dl>
+            <dt>Variables</dt><dd><code>ORACLE_CONNECTION_STRING</code> <code>_USERNAME</code> <code>_PASSWORD</code> <code>_SCHEMA</code> <code>_SCHEMA_PASSWORD</code></dd>
+            <dt>JDBC form</dt><dd><code class="g-block">ORACLE_JDBC_URL=<wbr>jdbc:oracle:thin:@<wbr>//host:1521/FREEPDB1</code></dd>
+            <dt>Tables</dt><dd><code>IBMAS_CUSTOMERS_EN</code> <code>IBMAS_POLICIES_EN</code> and the <code>_DE</code> pair with German column names</dd>
+          </dl>
+        </div>
+      </div>
+      <p>A JDBC URL is split into the single variables when the application starts. If both are set, the URL wins.</p>
+
+      <h3>The connection check</h3>
+      <p>The check on the Connections page runs in four steps and names the first one that fails.</p>
+      <ol class="g-steps">
+        <li><b>Configured</b><span>the variables are set</span></li>
+        <li><b>Reachable</b><span>the address answers</span></li>
+        <li><b>Authenticated</b><span>the login is accepted</span></li>
+        <li><b>Ready</b><span>the objects exist</span></li>
+      </ol>
+      <p>For PostgreSQL the check tells a wrong password from a missing database from missing tables, and offers to create the last two.</p>
+      <p>A service that is switched off is not checked. Its card is grey and says "Off", or "Off with Kafka" when the service it builds on is off.</p>
+    </section>
+
+    <!-- ================= platforms ================= -->
+    <section class="card g-sec" id="g-platforms">
+      <header class="g-head">
+        <p class="eyebrow">Platforms</p>
+        <h2>Apache Kafka, Confluent Platform, Confluent Cloud, Amazon MSK</h2>
+        <p class="g-lead">Four ways to get a Kafka cluster. The table shows what each one brings besides the brokers. The producer code of this application is the same for all four: only the address, the security settings and the CA differ (see <a href="#g-targets">Targets and connections</a>).</p>
+      </header>
+
+      <p class="g-legend g-legend-pills">
+        <span><span class="g-pill g-in">Included</span>part of the product or service</span>
+        <span><span class="g-pill g-part">Partly included</span>one part comes with it, the rest is yours</span>
+        <span><span class="g-pill g-self">You run it</span>an add-on you choose, install and operate</span>
+        <span><span class="g-pill g-sep">Separate service</span>another service with its own setup</span>
+      </p>
+
+      <div class="g-fit">
+      <table class="g-cmp">
+        <thead>
+          <tr><td></td><th scope="col" class="g-grey">Apache Kafka <span class="tag">open source</span></th><th scope="col" class="g-lilac">Confluent Platform</th><th scope="col" class="g-blue">Confluent Cloud</th><th scope="col" class="g-yellow">Amazon MSK</th></tr>
+        </thead>
+        <tbody>
+          <tr class="g-who"><th scope="row">Who runs it</th>
+            <td data-p="Apache Kafka" class="g-grey"><p>You install, patch and scale everything.</p><a href="https://kafka.apache.org/" target="_blank" rel="noopener">Documentation</a></td>
+            <td data-p="Confluent Platform" class="g-lilac"><p>You run it, on your own hardware or on Kubernetes (operator: Confluent for Kubernetes), with Confluent support.</p><a href="https://docs.confluent.io/platform/current/" target="_blank" rel="noopener">Documentation</a></td>
+            <td data-p="Confluent Cloud" class="g-blue"><p>Confluent runs it as a service on AWS, Azure and Google Cloud.</p><a href="https://docs.confluent.io/cloud/current/" target="_blank" rel="noopener">Documentation</a></td>
+            <td data-p="Amazon MSK" class="g-yellow"><p>AWS runs the brokers (provisioned or serverless), only on AWS. Topics, clients and everything around the brokers stay with you.</p><a href="https://docs.aws.amazon.com/msk/" target="_blank" rel="noopener">Documentation</a></td></tr>
+          <tr><th scope="row">Broker</th>
+            <td data-p="Apache Kafka">Apache Kafka.</td>
+            <td data-p="Confluent Platform">Confluent Server: Apache Kafka plus commercial features, for example broker-side schema validation, role-based access control, audit logs, self-balancing clusters, tiered storage and cluster linking.</td>
+            <td data-p="Confluent Cloud">Kora, Confluent's cloud engine. It speaks the Kafka protocol and scales elastically.</td>
+            <td data-p="Amazon MSK">Apache Kafka.</td></tr>
+          <tr><th scope="row">Schema Registry</th>
+            <td data-p="Apache Kafka"><span class="g-pill g-self">You run it</span>Not part of Apache Kafka. You add and run one yourself.</td>
+            <td data-p="Confluent Platform"><span class="g-pill g-in">Included</span>The broker can also reject messages without a valid schema id.</td>
+            <td data-p="Confluent Cloud"><span class="g-pill g-in">Included</span>Managed, with Stream Governance: catalog, lineage, data contracts with rules.</td>
+            <td data-p="Amazon MSK"><span class="g-pill g-sep">Separate service</span>No registry of its own. AWS Glue Schema Registry is a separate service with its own serializers.</td></tr>
+          <tr><th scope="row">Connectors</th>
+            <td data-p="Apache Kafka"><span class="g-pill g-part">Partly included</span>The Kafka Connect framework is included. Connectors you find, build and operate yourself.</td>
+            <td data-p="Confluent Platform"><span class="g-pill g-in">Included</span>A catalogue of supported connectors, for example Debezium, JDBC and S3. The operator manages the Connect cluster.</td>
+            <td data-p="Confluent Cloud"><span class="g-pill g-in">Included</span>Fully managed connectors, configured in the console or by API. No Connect cluster to run.</td>
+            <td data-p="Amazon MSK"><span class="g-pill g-part">Partly included</span>MSK Connect runs the Connect workers for you. You bring the connector plugins.</td></tr>
+          <tr><th scope="row">Stream processing</th>
+            <td data-p="Apache Kafka"><span class="g-pill g-part">Partly included</span>The Kafka Streams library. Apache Flink is a separate project that you run yourself.</td>
+            <td data-p="Confluent Platform"><span class="g-pill g-in">Included</span>Apache Flink with Confluent Manager for Apache Flink (CMF, used in this repository), and ksqlDB.</td>
+            <td data-p="Confluent Cloud"><span class="g-pill g-in">Included</span>Serverless Flink SQL that sees topics and schemas as tables without extra setup.</td>
+            <td data-p="Amazon MSK"><span class="g-pill g-sep">Separate service</span>Amazon Managed Service for Apache Flink is a separate AWS service.</td></tr>
+          <tr><th scope="row">Operations and monitoring</th>
+            <td data-p="Apache Kafka">Command line tools and JMX metrics. Dashboards are yours to build.</td>
+            <td data-p="Confluent Platform">Control Center.</td>
+            <td data-p="Confluent Cloud">Console and Metrics API.</td>
+            <td data-p="Amazon MSK">AWS console and CloudWatch.</td></tr>
+          <tr><th scope="row">Security and governance</th>
+            <td data-p="Apache Kafka">TLS, SASL, ACLs.</td>
+            <td data-p="Confluent Platform">Additionally role-based access control across Kafka, Schema Registry, Connect and Flink, and audit logs.</td>
+            <td data-p="Confluent Cloud">Role-based access control, audit logs, private networking, bring your own key.</td>
+            <td data-p="Amazon MSK">IAM access control, or SASL/TLS with ACLs.</td></tr>
+          <tr><th scope="row">Replication between clusters</th>
+            <td data-p="Apache Kafka">MirrorMaker 2.</td>
+            <td data-p="Confluent Platform and Confluent Cloud" colspan="2" class="g-span"><div>Cluster Linking, in both: topics are mirrored byte for byte with their offsets, with no Connect cluster in between.</div></td>
+            <td data-p="Amazon MSK">MSK Replicator, between MSK clusters.</td></tr>
+          <tr><th scope="row">Support</th>
+            <td data-p="Apache Kafka">Community.</td>
+            <td data-p="Confluent Platform">Confluent subscription.</td>
+            <td data-p="Confluent Cloud">A service with an uptime SLA.</td>
+            <td data-p="Amazon MSK">AWS support, and an SLA for the brokers.</td></tr>
+          <tr class="g-app"><th scope="row">What this application shows</th>
+            <td data-p="Apache Kafka">Brokers and topics. Schema Registry and Kafka Connect if you run them. No Flink statements: open source Flink has no statements API.</td>
+            <td data-p="Confluent Platform">Everything: brokers, topics, subjects, connectors with task state, and Flink statements through CMF.</td>
+            <td data-p="Confluent Cloud">Brokers, topics and subjects. Connectors and Flink statements are managed through the Cloud API and are not listed.</td>
+            <td data-p="Amazon MSK">Treated like Apache Kafka (set Kind of cluster to Apache Kafka): brokers and topics. Not tested by the author.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="g-note g-lilac">
+        <span class="g-note-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
+        <h4>What the difference comes to</h4>
+        <p>The pipeline this demo shows needs five things besides the brokers:</p>
+        <ul class="g-five"><li>a schema registry</li><li>a change-data-capture connector</li><li>stream processing</li><li>governance rules</li><li>monitoring</li></ul>
+        <p>With Apache Kafka or Amazon MSK each of them is a separate project or service to choose, wire and operate. Confluent Platform delivers them as one supported product that you run yourself. Confluent Cloud delivers them as one managed service.</p>
+      </div>
+      <p class="g-fine">Feature sets change. This is the state the author knew when writing (2026); check the vendors' documentation before deciding.</p>
+    </section>
+
+    <!-- ================= schema registry ================= -->
+    <section class="card g-sec" id="g-registry">
+      <header class="g-head">
+        <p class="eyebrow">Platforms</p>
+        <h2>Why a Schema Registry</h2>
+        <p class="g-lead">A Kafka topic stores bytes. It does not know which fields a message has. The Schema Registry holds the contract between the producer and every consumer, so that a change on one side cannot silently break the other.</p>
+      </header>
+      <table class="ref">
+        <thead><tr><th>Without a registry (JSON)</th><th>With a registry (Avro)</th></tr></thead>
+        <tbody>
+          <tr><td>The producer can send any shape. A renamed field or a text where a number belongs arrives in the topic.</td><td>A message that does not fit the registered schema is refused at the producer and never reaches the topic.</td></tr>
+          <tr><td>A consumer finds out when it fails, often days later and for old messages too.</td><td>A new version of a schema is only accepted if it is compatible with the versions before it. Adding an optional field passes, removing a required one does not.</td></tr>
+          <tr><td>Field names travel in every message.</td><td>A message carries the values and the small id of its schema. The names are looked up once.</td></tr>
+          <tr><td>Nobody can say what the topic contained last month.</td><td>Every version is kept with its id. The dialog of Kafka and Schema Registry on the Connections page lists them under <b>Schema versions</b>, with what each one changed.</td></tr>
+        </tbody>
+      </table>
+      <div class="g-note g-lilac">
+        <span class="g-note-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.500 6v5.500c0 4.400 3.100 8 7.500 9.500 4.400-1.500 7.500-5.100 7.500-9.500V6L12 3z"/></svg></span>
+        <h4>Shape is not content</h4>
+        <p>The registry checks the shape: which fields exist and of which type. It does not judge the values. A customer without an e-mail address has a valid shape, because that field may be null, and passes. Finding it is the job of the governance rules in Flink (see <a href="#g-contract">Block wrong values</a>).</p>
+        <p>The Live stream page shows both: one row with a wrong shape stops at the registry wall, the rows with a wrong value travel on and are split off after Flink. Rows with a wrong type are planted in streaming rounds only (<code>STREAM_SCHEMA_BREAKERS</code>, 0.5 % by default); a send from the Generate page delivers every row.</p>
+      </div>
+      <p class="g-fine">This application registers two subjects on its first Avro send: <code>&lt;customer topic&gt;-value</code> and <code>&lt;policy topic&gt;-value</code>. With JSON as message format nothing is registered and nothing is checked.</p>
+    </section>
+
+    <!-- ================= ETL 1 ================= -->
+    <section class="card g-sec" id="g-etl">
+      <header class="g-head">
+        <p class="eyebrow">Batch ETL, example 1</p>
+        <h2>ETL job: join policies with their customer</h2>
+        <p class="g-lead">The classic batch case, here as a DataStage parallel job. Two database sources, one Join stage on the shared key, a Transformer for derived columns, one target table. Any ETL tool has the same four boxes.</p>
+      </header>
+
+      <figure class="g-fig"><div class="g-canvas"><svg viewBox="0 0 880 232" role="img" aria-label="DataStage job: customers and policies are joined on CUST_ID, a Transformer derives columns, the result goes to a target table">
+        <defs><marker id="ar1" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M1 1.500 9 5 1 8.500z" class="d-arrow"/></marker></defs>
+        <path class="d-line" d="M192 50H226V104H256" marker-end="url(#ar1)"/>
+        <path class="d-line" d="M192 182H226V128H256" marker-end="url(#ar1)"/>
+        <path class="d-line" d="M442 116H484" marker-end="url(#ar1)"/><path class="d-line" d="M684 116H726" marker-end="url(#ar1)"/>
+        <text class="d-lbl" x="240" y="54">left: policies</text><text class="d-lbl" x="240" y="187">right: customers</text>
+        <rect class="d-box d-src" x="12" y="20" width="180" height="60" rx="14"/><text class="d-t" x="28" y="45">Database connector</text><text class="d-m" x="28" y="64">insurance.policies</text>
+        <rect class="d-box d-src" x="12" y="152" width="180" height="60" rx="14"/><text class="d-t" x="28" y="177">Database connector</text><text class="d-m" x="28" y="196">insurance.customers</text>
+        <rect class="d-box d-op" x="262" y="86" width="180" height="60" rx="14"/><text class="d-t" x="278" y="111">Join</text><text class="d-m" x="278" y="130">inner, key CUST_ID</text>
+        <rect class="d-box d-op" x="490" y="86" width="194" height="60" rx="14"/><text class="d-t" x="506" y="111">Transformer</text><text class="d-m" x="506" y="130">AGE, PAYMENT_AMOUNT</text>
+        <rect class="d-box d-ok" x="732" y="86" width="136" height="60" rx="14"/><text class="d-t" x="748" y="111">Target table</text><text class="d-m" x="748" y="130">DWH.POLICY_360</text>
+      </svg></div><figcaption>The job canvas. Both links into the Join stage must be partitioned and sorted on the key. DataStage inserts the hash partitioner and the sort itself unless that is switched off.</figcaption></figure>
+
+      <div class="g-example">
+        <p class="g-example-cap">Example rows</p>
+        <div class="g-row">
+          <figure class="g-tbl"><figcaption>policies</figcaption><table>
+            <tr><th>CONTRACT_ID</th><th>CUST_ID</th><th>PREMIUM_AMOUNT</th><th>PAYMENT_FREQUENCY</th></tr>
+            <tr><td>9001</td><td class="key">1041</td><td>4953.60</td><td>Monthly</td></tr>
+            <tr><td>9002</td><td class="key">1042</td><td>7861.20</td><td>Quarterly</td></tr></table></figure>
+          <span class="g-op">+</span>
+          <figure class="g-tbl"><figcaption>customers</figcaption><table>
+            <tr><th>CUST_ID</th><th>CITY</th><th>DATE_OF_BIRTH</th></tr>
+            <tr><td class="key">1041</td><td>Stuttgart</td><td>1984-03-12</td></tr>
+            <tr><td class="key">1042</td><td>Köln</td><td>1957-11-02</td></tr></table></figure>
+        </div>
+        <p class="g-via">Join on CUST_ID, then the Transformer adds two columns</p>
+        <div class="g-row">
+          <figure class="g-tbl"><figcaption>DWH.POLICY_360</figcaption><table>
+            <tr><th>CONTRACT_ID</th><th>CUST_ID</th><th>CITY</th><th>AGE</th><th>PAYMENT_AMOUNT</th></tr>
+            <tr><td>9001</td><td class="key">1041</td><td>Stuttgart</td><td class="new">42</td><td class="new">412.80</td></tr>
+            <tr><td>9002</td><td class="key">1042</td><td>Köln</td><td class="new">69</td><td class="new">1965.30</td></tr></table></figure>
+        </div>
+      </div>
+
+      <h3>Stage settings</h3>
+      <table class="ref g-stages">
+        <tr><th>Stage</th><th>Setting</th></tr>
+        <tr><td>Sources</td><td><p>One connector per table: PostgreSQL <code>insurance.customers</code> and <code>insurance.policies</code>, or Oracle <code>CDCDEMO.IBMAS_CUSTOMERS_EN</code> and <code>IBMAS_POLICIES_EN</code>.</p></td></tr>
+        <tr><td>Join</td><td><p>Join type Inner, key <code>CUST_ID</code>. Policies on the left link, customers on the right. Use Left Outer when a policy without a customer must still arrive.</p></td></tr>
+        <tr><td>Transformer</td><td><p>Two derivations. The age is counted by calendar year. <code>PREMIUM_AMOUNT</code> is the premium of one year; the second derivation breaks it down to one payment.</p>
+          <code class="g-block">AGE = YearFromDate(CurrentDate()) - YearFromDate(lnk.DATE_OF_BIRTH)</code>
+          <code class="g-block">PAYMENT_AMOUNT = If lnk.PAYMENT_FREQUENCY = "Monthly" Then lnk.PREMIUM_AMOUNT / 12 Else If lnk.PAYMENT_FREQUENCY = "Quarterly" Then lnk.PREMIUM_AMOUNT / 4 Else lnk.PREMIUM_AMOUNT</code></td></tr>
+        <tr><td>Target</td><td><p>Write mode Insert, or Bulk load for 100,000 rows.</p></td></tr>
+      </table>
+
+      <h3>The same result in SQL</h3>
+      <p>Useful to check the row count of the job.</p>
+      <pre class="code" data-lang="SQL"><span class="k">SELECT</span> p.contract_id, p.cust_id, c.city,
+       extract(year <span class="k">FROM</span> age(c.date_of_birth))::int <span class="k">AS</span> age,
+       round(p.premium_amount / <span class="k">CASE</span> p.payment_frequency <span class="k">WHEN</span> <span class="s">'Monthly'</span> <span class="k">THEN</span> 12
+                                                          <span class="k">WHEN</span> <span class="s">'Quarterly'</span> <span class="k">THEN</span> 4 <span class="k">ELSE</span> 1 <span class="k">END</span>, 2) <span class="k">AS</span> payment_amount
+<span class="k">FROM</span>   insurance.policies p
+<span class="k">JOIN</span>   insurance.customers c <span class="k">ON</span> c.cust_id = p.cust_id;</pre>
+
+      <div class="g-note g-blue">
+        <span class="g-note-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.200"/></svg></span>
+        <h4>What the options do here</h4>
+        <p>An inner join returns one row per policy, because every policy has its customer. "Age out of range" does not break the job: it produces an <code>AGE</code> of 3 or 112 in the target. Whether that row may pass is a decision for the next example.</p>
+      </div>
+    </section>
+
+    <!-- ================= ETL 2 ================= -->
+    <section class="card g-sec" id="g-etl-dq">
+      <header class="g-head">
+        <p class="eyebrow">Batch ETL, example 2</p>
+        <h2>ETL job: split clean rows from rejects, then aggregate</h2>
+        <p class="g-lead">Here the planted defects decide the route. The Transformer checks the real fields. Customers that pass continue to a lookup and an aggregate; the others go to a reject table with the reason the job found. The numbers on both sides can be checked against the result tiles on the Generate page.</p>
+      </header>
+
+      <figure class="g-fig"><div class="g-canvas"><svg viewBox="0 0 880 288" role="img" aria-label="DataStage job: a Transformer checks e-mail, marital status and age, routes clean customers to a Lookup and an Aggregator, the others to a reject table">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M1 1.500 9 5 1 8.500z" class="d-arrow"/></marker>
+          <marker id="ar2b" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M1 1.500 9 5 1 8.500z" class="d-arrow-bad"/></marker>
+          <marker id="ar2r" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M1 1.500 9 5 1 8.500z" class="d-arrow-ref"/></marker></defs>
+        <path class="d-line" d="M192 142H240" marker-end="url(#ar2)"/>
+        <path class="d-line" d="M446 142H500" marker-end="url(#ar2)"/><text class="d-lbl" x="454" y="132">clean</text>
+        <path class="d-line-ref" d="M576 72V106" marker-end="url(#ar2r)"/><text class="d-lbl" x="588" y="96">reference</text>
+        <path class="d-line" d="M646 142H700" marker-end="url(#ar2)"/>
+        <path class="d-line" d="M787 172V214" marker-end="url(#ar2)"/>
+        <path class="d-line-bad" d="M346 172V214" marker-end="url(#ar2b)"/><text class="d-lbl-bad" x="358" y="200">otherwise: a rule failed</text>
+        <rect class="d-box d-src" x="12" y="112" width="180" height="60" rx="14"/><text class="d-t" x="28" y="137">Database connector</text><text class="d-m" x="28" y="156">insurance.customers</text>
+        <rect class="d-box d-op" x="246" y="112" width="200" height="60" rx="14"/><text class="d-t" x="262" y="137">Transformer</text><text class="d-s" x="262" y="156">rules: e-mail, status, age</text>
+        <rect class="d-box d-src" x="486" y="12" width="180" height="60" rx="14"/><text class="d-t" x="502" y="37">Database connector</text><text class="d-m" x="502" y="56">insurance.policies</text>
+        <rect class="d-box d-op" x="506" y="112" width="140" height="60" rx="14"/><text class="d-t" x="522" y="137">Lookup</text><text class="d-m" x="522" y="156">key CUST_ID</text>
+        <rect class="d-box d-op" x="706" y="112" width="162" height="60" rx="14"/><text class="d-t" x="722" y="137">Aggregator</text><text class="d-m" x="722" y="156">by POLICY_TYPE</text>
+        <rect class="d-box d-gold" x="706" y="220" width="162" height="60" rx="14"/><text class="d-t" x="722" y="245">Target</text><text class="d-m" x="722" y="264">PREMIUM_BY_TYPE</text>
+        <rect class="d-box d-bad" x="246" y="220" width="200" height="60" rx="14"/><text class="d-t" x="262" y="245">Reject table</text><text class="d-m" x="262" y="264">DQ_REJECTS</text>
+      </svg></div><figcaption>The dotted links carry clean rows. The dashed red link is the Transformer's "otherwise" output and takes every customer that fails at least one rule.</figcaption></figure>
+
+      <h3>Stage settings</h3>
+      <table class="ref g-stages">
+        <tr><th>Stage</th><th>Setting</th></tr>
+        <tr><td>Transformer</td><td><p>Stage variables, one per rule:</p>
+          <code class="g-block">svMail = If IsNull(lnk.EMAIL_ADDRESS) Then "missingmail" Else If Index(Field(lnk.EMAIL_ADDRESS, "@", 2), ".", 1) = 0 Then "wrongmail" Else ""</code>
+          <code class="g-block">svMarital = If IsNull(lnk.MARITAL_STATUS) Then "missingmarital" Else ""</code>
+          <code class="g-block">svAge = YearFromDate(CurrentDate()) - YearFromDate(lnk.DATE_OF_BIRTH)</code>
+          <p>Constraint on the clean link:</p>
+          <code class="g-block">svMail = "" And svMarital = "" And svAge &gt;= 18 And svAge &lt;= 90</code>
+          <p>The second output link is marked "Otherwise" and gets the column <code>REASON</code>, built from the three variables. <code>GOVERNANCE</code> is not used in any expression.</p></td></tr>
+        <tr><td>Lookup</td><td><p>Reference link: policies, key <code>CUST_ID</code>. Fine here because each customer has one policy. With several policies per customer use a Join stage: a Lookup returns only the first match unless multiple rows are enabled.</p></td></tr>
+        <tr><td>Aggregator</td><td><p>Group by <code>POLICY_TYPE</code>; count rows, sum <code>PREMIUM_AMOUNT</code> and <code>COVERAGE_AMOUNT</code>.</p></td></tr>
+        <tr><td>Reject table</td><td><p><code>CUST_ID</code>, <code>REASON</code>, load timestamp. One row per rejected customer; the reason is what the job found.</p></td></tr>
+      </table>
+
+      <div class="g-example">
+        <p class="g-example-cap">Example result</p>
+        <div class="g-row g-top">
+          <figure class="g-tbl"><figcaption>PREMIUM_BY_TYPE <span>gold</span></figcaption><table>
+            <tr><th>POLICY_TYPE</th><th>CUSTOMERS</th><th>PREMIUM_SUM</th></tr>
+            <tr><td>Critical Illness</td><td class="new">597</td><td class="new">2,148,930.40</td></tr>
+            <tr><td>Health Coverage</td><td class="new">611</td><td class="new">2,912,455.10</td></tr>
+            <tr><td>Senior Health</td><td class="new">580</td><td class="new">4,371,260.75</td></tr></table></figure>
+          <figure class="g-tbl"><figcaption>DQ_REJECTS</figcaption><table>
+            <tr><th>CUST_ID</th><th>REASON (from the job)</th></tr>
+            <tr><td>1042</td><td class="bad">missingmail</td></tr>
+            <tr><td>1077</td><td class="bad">wrongmail,missingmarital</td></tr>
+            <tr><td>1130</td><td class="bad">outofrangeage</td></tr></table></figure>
+        </div>
+      </div>
+
+      <div class="g-note g-green">
+        <span class="g-note-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span>
+        <h4>Check</h4>
+        <p>With 2,000 customers and the default percentages about 1,788 rows reach the aggregate and about 212 the reject table. Rows read must equal clean plus rejects. To see why a single row was rejected, open it in the source table: the <code>GOVERNANCE</code> column names the planted defect in plain words. That is all the column is for.</p>
+      </div>
+    </section>
+
+    <!-- ================= Flink 1 ================= -->
+    <section class="card g-sec" id="g-contract">
+      <header class="g-head">
+        <p class="eyebrow">Streaming, example 1</p>
+        <h2>Flink and Schema Registry: block missing and wrong values</h2>
+        <p class="g-lead">In a stream there is no load window in which to reject a batch. Bad records are stopped at three places, each catching what the one before cannot see.</p>
+      </header>
+
+      <figure class="g-fig"><div class="g-canvas"><svg viewBox="0 0 880 272" role="img" aria-label="Three gates: the serializer with the schema from Schema Registry, an optional data contract rule, and Flink SQL rules that route violations to their own topic">
+        <defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M1 1.500 9 5 1 8.500z" class="d-arrow"/></marker>
+          <marker id="ar3b" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M1 1.500 9 5 1 8.500z" class="d-arrow-bad"/></marker>
+          <marker id="ar3r" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M1 1.500 9 5 1 8.500z" class="d-arrow-ref"/></marker></defs>
+        <path class="d-line-ref" d="M138 68V98" marker-end="url(#ar3r)"/><text class="d-lbl" x="150" y="90">schema and rules</text>
+        <path class="d-line" d="M264 136H302" marker-end="url(#ar3)"/><path class="d-line" d="M464 136H502" marker-end="url(#ar3)"/>
+        <path class="d-line" d="M654 124H676V76H692" marker-end="url(#ar3)"/>
+        <path class="d-line-bad" d="M654 148H676V196H692" marker-end="url(#ar3b)"/>
+        <path class="d-line-bad" d="M138 168V198" marker-end="url(#ar3b)"/>
+        <rect class="d-box" x="12" y="12" width="252" height="56" rx="14"/><text class="d-t" x="28" y="36">Schema Registry</text><text class="d-s" x="28" y="54">holds the schema and its rules</text>
+        <rect class="d-box d-op" x="12" y="104" width="252" height="64" rx="14"/><text class="d-t" x="28" y="129">Producer: Avro serializer</text>
+        <circle class="d-no" cx="37" cy="147" r="9.500"/><text class="d-no-t" x="37" y="151.500" text-anchor="middle">1</text><text class="d-s" x="52" y="151.500">schema</text>
+        <circle class="d-no" cx="118" cy="147" r="9.500"/><text class="d-no-t" x="118" y="151.500" text-anchor="middle">2</text><text class="d-s" x="133" y="151.500">contract rule</text>
+        <rect class="d-box d-bad" x="12" y="204" width="252" height="56" rx="14"/><text class="d-t" x="28" y="228">Never produced</text><text class="d-s" x="28" y="246">wrong type, required field null</text>
+        <rect class="d-box d-src" x="308" y="104" width="156" height="64" rx="14"/><text class="d-t" x="324" y="129">Bronze topic</text><text class="d-m" x="324" y="151">bronze.customers</text>
+        <rect class="d-box d-op" x="508" y="104" width="146" height="64" rx="14"/><text class="d-t" x="524" y="129">Flink SQL</text>
+        <circle class="d-no" cx="533" cy="147" r="9.500"/><text class="d-no-t" x="533" y="151.500" text-anchor="middle">3</text><text class="d-s" x="548" y="151.500">business rules</text>
+        <rect class="d-box d-ok" x="698" y="46" width="170" height="60" rx="14"/><text class="d-t" x="714" y="71">silver.customers</text><text class="d-s" x="714" y="90">all rows, with verdict</text>
+        <rect class="d-box d-bad" x="698" y="166" width="170" height="60" rx="14"/><text class="d-t" x="714" y="191">silver.violations</text><text class="d-s" x="714" y="210">a row per broken rule</text>
+      </svg></div><figcaption>Gates 1 and 2 sit in the producer, before the broker. Gate 3 is a continuous Flink query behind the topic.</figcaption></figure>
+
+      <ol class="g-gates">
+        <li class="g-gate">
+          <span class="g-gate-no">1</span>
+          <div class="g-gate-body">
+            <h3>Shape: the Avro schema</h3>
+            <p>The serializer fetches the schema of the subject and refuses a record that does not fit: a string where an int belongs, or null in a field that is not nullable. The generator does not send such a record and counts it as an error. The rows with a wrong type that a streaming round plants on purpose are counted as blocked instead. Schema Registry also refuses a new schema version that would break existing readers.</p>
+            <pre class="code" data-lang="shell"><span class="c"># Would a changed type be accepted? CustID as string instead of int:</span>
+curl -s -X POST -H <span class="s">'Content-Type: application/vnd.schemaregistry.v1+json'</span> \
+  $SR/compatibility/subjects/insurance.bronze.customers_direct-value/versions/latest \
+  -d <span class="s">'{"schema":"{\"type\":\"record\",\"name\":\"Customer\",\"namespace\":\"com.ibm.insurance\",\"fields\":[{\"name\":\"CustID\",\"type\":\"string\"}]}"}'</span>
+<span class="x">{"is_compatible":false}</span></pre>
+            <p>The generator's schema keeps <code>EmailAddress</code> and <code>MaritalStatus</code> nullable on purpose, so the defects reach the topic and the later gates have something to find. To stop a missing e-mail at this gate, declare the field as <code>"type": "string"</code> on a separate strict topic. On the existing subject the registry rejects that change under BACKWARD compatibility, because old messages contain null.</p>
+            <p class="g-avail"><span>Works with</span><span class="tag">Apache Kafka with a registry</span><span class="tag">Confluent Platform</span><span class="tag">Confluent Cloud</span></p>
+          </div>
+        </li>
+
+        <li class="g-gate">
+          <span class="g-gate-no">2</span>
+          <div class="g-gate-body">
+            <h3>Content: a data contract rule</h3>
+            <p>A schema cannot say "must be an e-mail address". A domain rule stored with the schema can. It is evaluated by the serializer, and a failing record is rejected or sent to a dead letter topic.</p>
+            <pre class="code" data-lang="JSON">{
+  <span class="k">"schemaType"</span>: <span class="s">"AVRO"</span>,
+  <span class="k">"schema"</span>: <span class="s">"… the Customer schema …"</span>,
+  <span class="k">"ruleSet"</span>: { <span class="k">"domainRules"</span>: [ {
+      <span class="k">"name"</span>: <span class="s">"emailMustBeValid"</span>,
+      <span class="k">"kind"</span>: <span class="s">"CONDITION"</span>, <span class="k">"type"</span>: <span class="s">"CEL"</span>, <span class="k">"mode"</span>: <span class="s">"WRITE"</span>,
+      <span class="k">"expr"</span>: <span class="s">"message.EmailAddress.isEmail()"</span>,
+      <span class="k">"onFailure"</span>: <span class="s">"DLQ"</span>, <span class="k">"params"</span>: { <span class="k">"dlq.topic"</span>: <span class="s">"insurance.dlq.customers"</span> }
+  } ] }
+}</pre>
+            <div class="g-note g-yellow">
+              <span class="g-note-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3.500 19h17L12 4z"/><path d="M12 10v4M12 16.800v.200"/></svg></span>
+              <h4>Limits to know before you promise this in a demo</h4>
+              <p>Rules need Confluent Enterprise 7.4 or later, or Confluent Cloud with the Stream Governance Advanced package. They run in the client, not in the broker, and the Java client has the most complete support. The DLQ action is not available in the Python client, which this generator uses. So the generator does not evaluate rules: treat this gate as the pattern for a Java producer or a connector. Flink SQL does not run these rules either.</p>
+            </div>
+            <p>Related and often confused: broker-side schema ID validation (<code>confluent.value.schema.validation=true</code> on the topic). It only checks that a message carries a schema ID registered for the topic's subject, not the field values. It does stop the mistake the Generate page warns about, JSON sent to an Avro topic. It needs a Confluent Enterprise license.</p>
+            <p class="g-avail"><span>Works with</span><span class="tag">Confluent Platform Enterprise</span><span class="tag">Confluent Cloud, Advanced governance</span></p>
+          </div>
+        </li>
+
+        <li class="g-gate">
+          <span class="g-gate-no">3</span>
+          <div class="g-gate-body">
+            <h3>Meaning: rules in Flink SQL</h3>
+            <p>A malformed address and an age of 112 are valid Avro. This repository checks them in Flink (<code>flink-sql/20-customers-merge</code> and <code>21-violations</code>): only customers that pass all four rules go to <code>insurance.silver.customers</code>, and every broken rule of a rejected customer becomes one row in <code>insurance.silver.violations</code> with the rule and a reason. The generator's own <code>Governance</code> text is informational: no rule reads it and it is not carried into silver.</p>
+            <pre class="code" data-lang="Flink SQL"><span class="c">-- the verdict comes from the real fields; no rule reads the Governance column</span>
+<span class="k">SELECT</span> cust_id,
+       CONCAT_WS(<span class="s">','</span>,
+         <span class="k">CASE WHEN</span> email <span class="k">IS NULL THEN</span> <span class="s">'missingmail'</span>
+              <span class="k">WHEN NOT</span> REGEXP(email, <span class="s">'^[^@ ]+@[^@ ]+\.[^@ ]+$'</span>) <span class="k">THEN</span> <span class="s">'wrongmail'</span> <span class="k">END</span>,
+         <span class="k">CASE WHEN</span> marital <span class="k">IS NULL THEN</span> <span class="s">'missingmarital'</span> <span class="k">END</span>,
+         <span class="k">CASE WHEN</span> TIMESTAMPDIFF(<span class="k">YEAR</span>, dob, <span class="k">CURRENT_DATE</span>) <span class="k">NOT BETWEEN</span> 18 <span class="k">AND</span> 90
+              <span class="k">THEN</span> <span class="s">'outofrangeage'</span> <span class="k">END</span>) <span class="k">AS</span> gov_calc
+<span class="k">FROM</span>   customers_from_bronze;
+
+<span class="c">-- silver gets only the rows without a broken rule; the rejected ones go to the violations topic</span>
+<span class="k">INSERT INTO</span> `insurance.silver.customers`
+<span class="k">SELECT</span> source_system, cust_id, email_domain, marital_status, date_of_birth, age, annual_income, change_type, changed_at, locale
+<span class="k">FROM</span>   checked <span class="k">WHERE</span> gov_calc = <span class="s">''</span>;</pre>
+            <div class="g-example">
+              <p class="g-example-cap">Example rows</p>
+              <div class="g-row">
+                <figure class="g-tbl"><figcaption>bronze, as produced</figcaption><table>
+                  <tr><th>cust_id</th><th>email</th><th>dob</th></tr>
+                  <tr><td>1041</td><td>anna.berg@mail.de</td><td>1984-03-12</td></tr>
+                  <tr><td>1042</td><td class="bad">null</td><td>1957-11-02</td></tr>
+                  <tr><td>1130</td><td>j.wolf@web.de</td><td class="bad">1914-06-30</td></tr></table></figure>
+              </div>
+              <p class="g-via">Flink statements 20 and 21 judge every row</p>
+              <div class="g-row g-top">
+                <figure class="g-tbl"><figcaption>silver.customers</figcaption><table>
+                  <tr><th>cust_id</th><th>age</th></tr>
+                  <tr><td>1041</td><td class="new">42</td></tr></table></figure>
+                <span class="g-op">+</span>
+                <figure class="g-tbl"><figcaption>silver.violations</figcaption><table>
+                  <tr><th>entity_id</th><th>rule</th><th>detail</th></tr>
+                  <tr><td>1042</td><td class="bad">missingmail</td><td>e-mail is missing</td></tr>
+                  <tr><td>1130</td><td class="bad">outofrangeage</td><td>age 112 outside 18..90</td></tr></table></figure>
+              </div>
+            </div>
+            <p>When a later update repairs the address, the customer now passes all four rules and appears in the silver topic, while the earlier violation stays in the append-only history. The Live stream page produces exactly such repairs.</p>
+            <p class="g-avail"><span>Works with</span><span class="tag">Any Flink</span><span class="tag">Confluent Platform with CMF</span><span class="tag">Confluent Cloud Flink</span></p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ================= Flink 2 ================= -->
+    <section class="card g-sec" id="g-enrich">
+      <header class="g-head">
+        <p class="eyebrow">Streaming, example 2</p>
+        <h2>Flink: join for silver, aggregate for gold</h2>
+        <p class="g-lead">The streaming counterpart of the two ETL jobs. Bronze holds the raw change events, silver the cleaned current state, gold the numbers a dashboard reads. The statements are in <code>flink-sql/</code> of this repository.</p>
+      </header>
+
+      <figure class="g-fig"><div class="g-canvas"><svg viewBox="0 0 880 252" role="img" aria-label="Bronze customers are merged into silver customers; bronze policies are joined with silver customers into enriched policies; silver customers are aggregated into a gold topic">
+        <defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M1 1.500 9 5 1 8.500z" class="d-arrow"/></marker></defs>
+        <text class="d-lane" x="14" y="20">Bronze</text><text class="d-lane" x="320" y="20">Silver</text><text class="d-lane" x="678" y="20">Gold</text>
+        <path class="d-line" d="M168 66H312" marker-end="url(#ar4)"/>
+        <text class="d-lbl" x="240" y="55" text-anchor="middle"><tspan class="d-stmt">20</tspan> merge + rules</text><text class="d-s" x="240" y="86" text-anchor="middle">latest per key</text>
+        <path class="d-line" d="M526 66H670" marker-end="url(#ar4)"/>
+        <text class="d-lbl" x="598" y="55" text-anchor="middle"><tspan class="d-stmt">23</tspan> GROUP BY</text><text class="d-s" x="598" y="86" text-anchor="middle">source_system</text>
+        <path class="d-line" d="M168 206H312" marker-end="url(#ar4)"/>
+        <text class="d-lbl" x="240" y="195" text-anchor="middle"><tspan class="d-stmt">22</tspan> LEFT JOIN</text><text class="d-s" x="240" y="226" text-anchor="middle">on cust_id</text>
+        <path class="d-line" d="M422 96V170" marker-end="url(#ar4)"/><text class="d-lbl" x="434" y="138">customer state</text>
+        <rect class="d-box d-src" x="12" y="36" width="156" height="60" rx="14"/><text class="d-t" x="28" y="61">bronze.customers</text><text class="d-s" x="28" y="80">CDC events c, u, d</text>
+        <rect class="d-box d-ok" x="318" y="36" width="208" height="60" rx="14"/><text class="d-t" x="334" y="61">silver.customers</text><text class="d-s" x="334" y="80">upsert, key source + cust_id</text>
+        <rect class="d-box d-gold" x="676" y="36" width="192" height="60" rx="14"/><text class="d-t" x="692" y="61">gold.customer_kpis</text><text class="d-s" x="692" y="80">from silver only</text>
+        <rect class="d-box d-src" x="12" y="176" width="156" height="60" rx="14"/><text class="d-t" x="28" y="201">bronze.policies</text><text class="d-s" x="28" y="220">CDC events c, u, d</text>
+        <rect class="d-box d-ok" x="318" y="176" width="208" height="60" rx="14"/><text class="d-t" x="334" y="201">silver.policies_enriched</text><text class="d-s" x="334" y="220">policy + age + customer_clean</text>
+      </svg></div><figcaption>The numbers are the file prefixes in <code>flink-sql/</code>. The join reads silver customers, not bronze, so a policy is always enriched with the customer's current, already judged state. The key of silver customers is <code>source_system</code> plus <code>cust_id</code>; the join takes the customers that came from PostgreSQL.</figcaption></figure>
+
+      <h3>Silver: enrich each policy with its customer</h3>
+      <pre class="code" data-lang="Flink SQL"><span class="k">INSERT INTO</span> `insurance.silver.policies_enriched`
+<span class="k">SELECT</span> p.contract_id, p.cust_id, p.policy_type, p.policy_status,
+       p.premium_amount, p.coverage_amount, p.claim_count,
+       p.policy_start_date, p.policy_end_date,
+       c.`age` <span class="k">AS</span> customer_age,
+       c.`cust_id` <span class="k">IS NOT NULL AS</span> customer_clean,
+       p.change_type, p.ts <span class="k">AS</span> changed_at
+<span class="k">FROM</span>   policies <span class="k">AS</span> p   <span class="c">-- current policy rows, built from the CDC events</span>
+<span class="k">LEFT JOIN</span> (<span class="k">SELECT</span> * <span class="k">FROM</span> `insurance.silver.customers`
+           <span class="k">WHERE</span> `source_system` = <span class="s">'postgres'</span>) <span class="k">AS</span> c <span class="k">ON</span> p.cust_id = c.`cust_id`;</pre>
+      <div class="g-example">
+        <p class="g-example-cap">Example rows</p>
+        <div class="g-row">
+          <figure class="g-tbl"><figcaption>policies <span>from bronze</span></figcaption><table>
+            <tr><th>contract_id</th><th>cust_id</th><th>policy_type</th></tr>
+            <tr><td>9001</td><td class="key">1041</td><td>Health Coverage</td></tr>
+            <tr><td>9002</td><td class="key">1042</td><td>Senior Health</td></tr></table></figure>
+          <span class="g-op">+</span>
+          <figure class="g-tbl"><figcaption>silver.customers</figcaption><table>
+            <tr><th>cust_id</th><th>age</th></tr>
+            <tr><td class="key">1041</td><td>42</td></tr></table></figure>
+        </div>
+        <p class="g-via">Statement 22: LEFT JOIN on cust_id</p>
+        <div class="g-row">
+          <figure class="g-tbl"><figcaption>silver.policies_enriched</figcaption><table>
+            <tr><th>contract_id</th><th>cust_id</th><th>customer_age</th><th>customer_clean</th></tr>
+            <tr><td>9001</td><td class="key">1041</td><td class="new">42</td><td class="new">true</td></tr>
+            <tr><td>9002</td><td class="key">1042</td><td>–</td><td class="bad">false</td></tr></table></figure>
+        </div>
+      </div>
+      <ul class="g-points">
+        <li><b>LEFT JOIN</b>, because a policy event can arrive before its customer. The policy is emitted with <code>customer_clean = false</code> (also when the customer was rejected) and corrected as soon as the customer appears.</li>
+        <li><b>It is a continuous join.</b> When the customer changes, for example a repaired e-mail, Flink re-emits the enriched policy with the new verdict. In a batch job you would have to run the load again.</li>
+        <li><b>Both tables are keyed.</b> The output is an upsert topic with <code>contract_id</code> as key: a consumer sees the latest version per policy, and compaction keeps the topic small.</li>
+      </ul>
+
+      <h3>Gold: aggregated from silver</h3>
+      <pre class="code" data-lang="Flink SQL"><span class="k">INSERT INTO</span> `insurance.gold.customer_kpis`
+<span class="k">SELECT</span> `source_system`,
+       <span class="k">COUNT</span>(*)                         <span class="k">AS</span> customers,
+       <span class="k">AVG</span>(<span class="k">CAST</span>(`age` <span class="k">AS DOUBLE</span>))     <span class="k">AS</span> avg_age,
+       <span class="k">AVG</span>(`annual_income`)             <span class="k">AS</span> avg_income,
+       <span class="k">SUM</span>(`annual_income`)             <span class="k">AS</span> total_income,
+       <span class="k">MAX</span>(`changed_at`)                <span class="k">AS</span> updated_at
+<span class="k">FROM</span>   `insurance.silver.customers`
+<span class="k">GROUP BY</span> `source_system`;</pre>
+      <div class="g-example">
+        <p class="g-example-cap">Example result</p>
+        <div class="g-row">
+          <figure class="g-tbl"><figcaption>gold.customer_kpis</figcaption><table>
+            <tr><th>source_system</th><th>customers</th><th>avg_age</th><th>avg_income</th></tr>
+            <tr><td>postgres</td><td class="new">17,902</td><td class="new">48.3</td><td class="new">84,120</td></tr>
+            <tr><td>kafka</td><td class="new">1,788</td><td class="new">47.9</td><td class="new">83,540</td></tr></table></figure>
+        </div>
+        <p class="g-example-note">Gold only counts what silver kept, so rejected customers are not in these numbers. Two more gold topics, <code>gold.income_by_segment</code> (marital status and age group) and <code>gold.customers_per_minute</code>, are computed the same way.</p>
+      </div>
+
+      <div class="g-note g-green">
+        <span class="g-note-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.500v13l10.500-6.500L8 5.500z"/></svg></span>
+        <h4>Try it</h4>
+        <p>Raise "Missing e-mail" to 20 % on the Generate page and send to PostgreSQL or Kafka. <code>silver.violations</code> receives one row per affected customer, while silver and gold only grow with the correct ones.</p>
+      </div>
+    
+      <p class="g-note-text"><b>Streaming Analytics</b> (left menu) shows these topics live while data is generated: events per second per topic, the latest silver and gold numbers with the change since the last refresh, and the newest records of a topic. It reads Kafka only, so it works with PostgreSQL switched off. The rates come from the end offsets of the topics, sampled every 5 seconds in the memory of the pod that serves the page (a restart empties it, the browser keeps a copy of the curve).</p>
+    </section>
+
+    <!-- ================= MCP and Debezium objects ================= -->
+    <section class="card g-sec" id="g-mcp">
+      <header class="g-head">
+        <p class="eyebrow">Tools</p>
+        <h2>MCP and the Debezium objects</h2>
+      </header>
+      <h3>MCP: ask Claude about the demo</h3>
+      <p>This app is an MCP server at <code>/mcp</code>. Connect it once with <code>claude mcp add --scope user --transport http insurance https://&lt;route&gt;/mcp</code>, then ask in plain words: "is silver filling?", "show the newest rejected rows", "run a round of 50 customers". The tools read the pipeline (<code>pipeline_overview</code>, <code>analytics_values</code>, <code>topic_records</code>, <code>validate_setup</code>, <code>list_runs</code>, <code>data_settings</code>, <code>flink_statements</code>, <code>data_model</code>); only <code>run_round</code> writes rows, and <code>MCP_WRITE=false</code> removes it. <code>validate_setup</code> sends the one round-trip test message of the validation unless it is called with <code>canary=false</code>. <code>list_runs</code> shows the rounds of the pod that answers. The route has no login: keep it to a lab cluster.</p>
+      <h3>dbz_insurance and debezium_insurance</h3>
+      <p>These are not tables with customers. They are internal PostgreSQL objects for change data capture: the <b>publication</b> lists the tables whose changes are announced, the <b>replication slot</b> is Debezium's bookmark in the write-ahead log. Click <b>Debezium</b> in the flow picture to see both as tables. A slot nobody reads keeps WAL until the disk is full.</p>
+    </section>
+
+  </div>
+</div>
+{% endraw %}

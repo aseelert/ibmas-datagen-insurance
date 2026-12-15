@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<title>API reference · Insurance Bublex</title>
+</head>
+<body>
+{% set active = 'api' %}
+<div class="app">
+{% include "_side.html" %}
+<main><div class="wrap">
+{% include "_top.html" %}
+  <header class="page-head">
+    <div><h1>API reference</h1><p class="tagline">Every route of the page. The original routes are unchanged.</p></div>
+    <div class="head-actions"><a class="btn" href="/swagger">OpenAPI (Swagger)</a><a class="btn" href="/openapi.json">openapi.json</a></div>
+  </header>
+{% raw %}
+  <div class="guide">
+    <nav class="toc" aria-label="Contents">
+      <b>Routes</b>
+      <a href="#a-generate">Generate and download</a>
+      <a href="#a-send">Send to a target</a>
+      <a href="#a-conn">Connections and checks</a>
+      <a href="#a-ops">Stream, validate, history</a>
+      <a href="#a-logs">Logs and schemas</a>
+      <a href="#a-tools">Pipeline tools</a>
+      <a href="#a-health">Health and pages</a>
+      <b>Examples</b>
+      <a href="#a-curl">A complete run with curl</a>
+    </nav>
+    <div class="doc">
+
+      <section class="card" id="a-generate"><div class="card-pad">
+        <h2>Generate and download</h2>
+        <div class="ep"><span class="verb post">POST</span><code>/generate</code><span>Start a generation job. Returns <code>job_id</code> at once. Large jobs (generations and sends) run one at a time per pod, at most three wait; one more is answered with <code>429</code>.</span></div>
+        <pre class="code">{
+  <span class="k">"locale"</span>: <span class="s">"en_US"</span>,                  <span class="c">// or "de"; "en" and "de_DE" are accepted too</span>
+  <span class="k">"record_count"</span>: 1000,               <span class="c">// 10 to 100000, default 100</span>
+  <span class="k">"quality_rules"</span>: { <span class="k">"missing_emails"</span>: 5, <span class="k">"malformed_emails"</span>: 3, <span class="k">"missing_marital_status"</span>: 2, <span class="k">"out_of_range_ages"</span>: 1 },
+  <span class="k">"age_ranges"</span>: { <span class="k">"normal"</span>: { <span class="k">"min"</span>: 18, <span class="k">"max"</span>: 90 }, <span class="k">"senior"</span>: { <span class="k">"min"</span>: 65, <span class="k">"max"</span>: 90 }, <span class="k">"anomaly"</span>: { <span class="k">"min"</span>: 0, <span class="k">"max"</span>: 120 } }
+}</pre>
+        <p>Every field is optional. Defaults: <code>locale</code> en_US, <code>record_count</code> 100, every quality rule 0, the age ranges as shown.</p>
+        <div class="ep"><span class="verb get">GET</span><code>/status/{job_id}</code><span><code>status</code> is pending, running, completed or failed; with <code>progress</code> and counts. <code>governance</code> holds the customers per broken rule and <code>flagged</code> the customers with at least one, both judged on the real fields; <code>planted</code> holds the Governance tags of the generator, for information. A job whose pod was restarted is reported as failed after three minutes.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/preview/{job_id}?limit=10</code><span>The first records as JSON, at most 100.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/download/{job_id}</code><span>ZIP with both CSV files.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/download/{job_id}/customers</code><span>Customers as CSV.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/download/{job_id}/policies</code><span>Policies as CSV.</span></div>
+        <div class="ep"><span class="verb post">POST</span><code>/api/sample</code><span>Example records without a job: three clean customers and one per quality rule. Body: <code>locale</code>, <code>age_ranges</code>, both optional.</span></div>
+      </div></section>
+
+      <section class="card" id="a-send"><div class="card-pad">
+        <h2>Send to a target</h2>
+        <p>A finished job can be sent to each enabled target, as often as you like. A target that is switched off or not reachable answers with status 200 and <code>"success": false</code> plus a readable <code>message</code>, never with a stack trace. A send delivers every row of the dataset: the rows with a wrong type (<code>STREAM_SCHEMA_BREAKERS</code>) are planted in streaming rounds only.</p>
+        <div class="ep"><span class="verb post">POST</span><code>/send/{sink}/{job_id}</code><span><code>sink</code> is <code>postgres</code>, <code>kafka</code> or <code>oracle</code>. For <code>kafka</code> the body of <code>/send-to-kafka</code> applies. Answers with the result when the send is done within a minute; a longer one answers <code>202</code> with <code>status_url</code> and goes on. A second send of the same dataset to the same target while one runs is refused with <code>409</code>.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/send-status/{job_id}/{send_id}</code><span>The state of a send that answered <code>202</code>: <code>running</code>, <code>done</code> or <code>failed</code>, with <code>result</code> when it ended. Both pods can answer it.</span></div>
+        <div class="ep"><span class="verb post">POST</span><code>/send-to-kafka/{job_id}</code><span>Original route. Optional body <code>{"message_format": "json"}</code> or <code>"avro"</code>; without it <code>KAFKA_MESSAGE_FORMAT</code> applies. A send into a topic that holds the other format is refused (<code>success: false</code>) unless the body carries <code>"force": true</code>.</span></div>
+        <div class="ep"><span class="verb post">POST</span><code>/send-to-oracle/{job_id}</code><span>Original route.</span></div>
+        <div class="ep"><span class="verb post">POST</span><code>/send-to-postgres/{job_id}</code><span>Same as <code>/send/postgres/…</code>.</span></div>
+        <pre class="code">{ <span class="k">"success"</span>: true, <span class="k">"customers_sent"</span>: 1000, <span class="k">"policies_sent"</span>: 1000, <span class="k">"message_format"</span>: <span class="s">"avro"</span>,
+  <span class="k">"sink"</span>: <span class="s">"kafka"</span>, <span class="k">"ok"</span>: true, <span class="k">"customers"</span>: 1000, <span class="k">"policies"</span>: 1000, <span class="k">"message"</span>: <span class="s">"…"</span>, <span class="k">"errors"</span>: [],
+  <span class="k">"blocked"</span>: 0, <span class="k">"blocked_reason"</span>: <span class="s">""</span> }</pre>
+        <p><code>success</code>, <code>customers_sent</code>, <code>policies_sent</code> and <code>message_format</code> are the fields of the original generator; the others were added. <code>message_format</code> is null for PostgreSQL and Oracle. <code>blocked</code> counts rows the Avro schema refused on purpose; for a send it is always 0.</p>
+      </div></section>
+
+      <section class="card" id="a-conn"><div class="card-pad">
+        <h2>Connections and checks</h2>
+        <p>Settings come from the environment. An override stored here wins for this page and the API on every replica; scheduled jobs keep the environment. Secrets can be written but are never returned. With <code>ALLOW_UI_CONNECTIONS=false</code> every writing route answers 403.</p>
+        <p>Every service has a switch: <code>POSTGRES_ENABLED</code>, <code>KAFKA_ENABLED</code>, <code>ORACLE_ENABLED</code> (default false) and <code>SCHEMA_REGISTRY_ENABLED</code>, <code>CONNECT_ENABLED</code>, <code>FLINK_ENABLED</code> (default true). Schema Registry and Flink also count as off while Kafka is off, Kafka Connect (Debezium) while Kafka or PostgreSQL is off. With <code>KAFKA_MESSAGE_FORMAT=auto</code> and the registry off, messages are JSON.</p>
+        <div class="ep"><span class="verb get">GET</span><code>/api/connections</code><span>Per service: each setting with its value and where it comes from (<code>ui</code>, <code>env</code>, <code>default</code>), <code>enabled</code>, the services it builds on (<code>needs</code>) and those of them that are switched off (<code>blocked_by</code>).</span></div>
+        <div class="ep"><span class="verb put">PUT</span><code>/api/connections</code><span>Store overrides. <code>null</code> removes one, and so does a value equal to the one of the environment; an empty secret keeps the stored secret. <code>"SCHEMA_REGISTRY_ENABLED": false</code> is refused with 422 while <code>KAFKA_MESSAGE_FORMAT</code> is avro.</span></div>
+        <pre class="code">{ <span class="k">"values"</span>: {
+    <span class="k">"POSTGRES_ENABLED"</span>: true,
+    <span class="k">"POSTGRES_JDBC_URL"</span>: <span class="s">"jdbc:postgresql://db.example.internal:5432/insurance?sslmode=require"</span>,
+    <span class="k">"POSTGRES_USER"</span>: <span class="s">"datagen"</span>, <span class="k">"POSTGRES_PASSWORD"</span>: <span class="s">"…"</span>
+} }</pre>
+        <div class="ep"><span class="verb del">DELETE</span><code>/api/connections?service=postgres</code><span>Back to the environment for one service; without the parameter for all.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/probe?service=kafka,schema_registry</code><span>Check the active settings in four steps. Without the parameter all six services. Writes nothing. A service that is off, by its own switch or because a service it builds on is off, answers with the state <code>disabled</code>.</span></div>
+        <div class="ep"><span class="verb post">POST</span><code>/api/probe</code><span>Check values that are not saved: <code>{"services": ["postgres"], "values": {…}, "force": true}</code>. <code>force</code> also checks a service that is switched off. <code>facts.items</code> lists what the service holds right now: topics, subjects, connectors with their tasks, Flink statements. For Kafka, <code>facts.broker_auto_create</code> is the broker setting <code>auto.create.topics.enable</code> (or null when it cannot be read) and missing topics are tried with a create request that only validates.</span></div>
+        <pre class="code">{ <span class="k">"services"</span>: [ {
+    <span class="k">"service"</span>: <span class="s">"postgres"</span>, <span class="k">"target"</span>: <span class="s">"jdbc:postgresql://postgres:5432/insurance"</span>,
+    <span class="k">"state"</span>: <span class="s">"attention"</span>,            <span class="c">// ready, attention, down, unconfigured, disabled</span>
+    <span class="k">"headline"</span>: <span class="s">"Login works, but the database \"insurance\" does not exist"</span>,
+    <span class="k">"stages"</span>: [ { <span class="k">"id"</span>: <span class="s">"config"</span>, <span class="k">"label"</span>: <span class="s">"Configured"</span>, <span class="k">"status"</span>: <span class="s">"ok"</span>, <span class="k">"detail"</span>: <span class="s">"…"</span>, <span class="k">"ms"</span>: 0 }, … ],
+    <span class="k">"actions"</span>: [ <span class="s">"provision"</span> ], <span class="k">"facts"</span>: {}
+} ], <span class="k">"counts"</span>: { <span class="k">"ready"</span>: 2, <span class="k">"attention"</span>: 1 }, <span class="k">"ms"</span>: 412 }</pre>
+        <div class="ep"><span class="verb post">POST</span><code>/api/postgres/provision</code><span>Create what is missing: database, schema, tables, grants, publication. Optional <code>admin_user</code> and <code>admin_password</code>, used for this call only and not stored. Nothing existing is dropped or altered.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/targets</code><span>Short status of the three targets, as used by the Generate page.</span></div>
+      </div></section>
+
+      <section class="card" id="a-ops"><div class="card-pad">
+        <h2>Stream, validate, history</h2>
+        <div class="ep"><span class="verb post">POST</span><code>/api/stream/run</code><span>One streaming round, the code the CronJob runs. Optional body: <code>sinks</code>, <code>customers</code>, <code>updates</code> (0 to 5000). <code>sample</code> (0 to 40) returns that many of the new rows, as the Live stream page draws them, and <code>quality</code>: clean and defective customers and the hits per rule over all rows of the round; <code>shape_test: true</code> adds the result of checking one damaged row against the Avro schema (never sent). With Kafka as a target and Avro, <code>STREAM_SCHEMA_BREAKERS</code> percent of the new customers carry an income as text; the schema refuses them and the answer counts them under <code>blocked</code> with a <code>blocked_reason</code>. Only streaming rounds plant such rows. <code>locale</code>, <code>quality_rules</code> and <code>age_ranges</code> (same form as in <code>/generate</code>) set what the new rows look like; the Live stream page sends the values of the Generate page. Left out, the <code>STREAM_*</code> variables of the environment apply, as for the CronJob. The answer names what was used under <code>settings</code>. 0 customers and 0 updates, or updates without PostgreSQL, are refused with 422.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/validate?canary=true&amp;scope=postgres,kafka</code><span>Check the whole pipeline from the database to the Flink statements. <code>canary=true</code> writes one test message to <code>insurance.ops.healthcheck</code>. <code>ok</code> says that nothing failed; <code>not_checked</code> names the parts no check looked at. Every check has a <code>title</code> and a <code>why</code>.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/validate/catalog</code><span>Every check the validation knows, with its title and what it proves, grouped by part. Runs nothing.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/runs?limit=20</code><span>The last streaming rounds of the pod that answers, from its memory (at most 200), and table counts from PostgreSQL. Rounds of the CronJob run in their own pods and are not in this list.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/jobs?limit=20</code><span>The generated datasets that are still on the volume, with their size, language and where they were sent.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/rows?limit=25&amp;flagged=false&amp;changed=false</code><span>Customers with their policy as they are in PostgreSQL now, read only. <code>flagged</code>: only rows with a planted defect; <code>changed</code>: only rows an update touched.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/cdc</code><span>The objects PostgreSQL keeps for Debezium, read only: <code>wal_level</code>, <code>publications</code>, <code>publication_tables</code> and <code>slots</code> with the WAL each one holds back (<code>wal_held_back_bytes</code>). With PostgreSQL off the answer carries <code>"enabled": false</code>.</span></div>
+      </div></section>
+
+      <section class="card" id="a-logs"><div class="card-pad">
+        <h2>Logs and schemas</h2>
+        <p class="muted">Every answer carries the header <code>X-Request-ID</code>. The same id is on every log line of that request, so one failed call can be followed through the log. Send your own id in that header to use it instead.</p>
+        <div class="ep"><span class="verb get">GET</span><code>/api/logs?level=INFO&amp;q=kafka&amp;rid=&amp;after=0&amp;limit=300</code><span>The newest log lines of the pod that answers, oldest first. <code>level</code> is the lowest level returned, <code>q</code> a text to search, <code>rid</code> one request, <code>after</code> a sequence number to continue from. Passwords, keys and tokens are replaced by <code>***</code> before a line is kept.</span></div>
+        <div class="ep"><span class="verb put">PUT</span><code>/api/logs/level</code><span>Body <code>{"level": "DEBUG"}</code>. Changes what this pod logs until it restarts. The lasting setting is the variable <code>LOG_LEVEL</code>; <code>LOG_FORMAT=json</code> writes one JSON object per line.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/schemas</code><span>The subjects of the Schema Registry with their versions, schema ids, fields and what each version changed against the one before, plus the two schemas this application registers on its first Avro send. Read only.</span></div>
+      </div></section>
+
+      <section class="card" id="a-tools"><div class="card-pad">
+        <h2>Pipeline tools</h2>
+        <p class="muted">A service that is switched off or not reachable is an answer with status 200 and <code>available: false</code> or <code>ok: false</code> plus a reason, not an error.</p>
+        <div class="ep"><span class="verb get">GET</span><code>/api/flow/counts</code><span>Measured numbers for the bubble view, under <code>stations</code>: customers in PostgreSQL and events in the direct, change, silver, violations and gold topics. Each entry has <code>measured</code> and, when it is false, a <code>reason</code> (for example that Debezium or Flink is switched off or not part of the setup).</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/defects</code><span>Defective customers in PostgreSQL per rule, counted on the real columns.</span></div>
+        <div class="ep"><span class="verb post">POST</span><code>/api/repair</code><span>Body <code>{"rules": ["missingmail"], "limit": 10}</code>, both optional (limit 1 to 5000). Repairs the newest defective rows in one transaction; returns counts per rule and a sample with before and after.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/history/series?minutes=60</code><span>Zero-filled time buckets for the charts on History: new customers by defect, share of defective customers, rounds and their duration. At most 1440 minutes.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/schemas/export</code><span>The two schemas of the generator with subject, <code>.avsc</code> text, request body and a curl command with placeholders.</span></div>
+        <div class="ep"><span class="verb post">POST</span><code>/api/schemas/register</code><span>Registers the subjects of the generator when they are missing. A subject that exists is never changed.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/schemas/demo</code><span>State of the schema evolution demo on the subject <code>insurance.demo.evolution-value</code>.</span></div>
+        <div class="ep"><span class="verb post">POST</span><code>/api/schemas/demo</code><span>Body <code>{"step": "start"}</code>; steps are start, compatible, incompatible and reset. The incompatible step only asks the compatibility check of the registry and stores nothing.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/cron</code><span>The scheduled stream on OpenShift: <code>available</code> with a reason, the CronJob state, the live <code>STREAM_*</code> values and the last five runs.</span></div>
+        <div class="ep"><span class="verb post">POST</span><code>/api/cron/suspend</code><span>Body <code>{"suspended": true}</code>. Pauses or resumes the CronJob. 409 with the reason where the cluster does not allow it.</span></div>
+        <div class="ep"><span class="verb put">PUT</span><code>/api/cron/settings</code><span>Body with <code>STREAM_*</code> keys of the allowlist. Used by the next CronJob run. Unknown keys and values out of range are refused with 422.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/analytics/overview?minutes=15</code><span>Streaming Analytics: event rates per topic and the figures of the silver, failed and gold topics. <code>minutes</code> is 1 to 1440.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/analytics/values?minutes=15</code><span>What the silver and gold topics hold: customers by age, income, marital status and e-mail provider, the gold segments, and the policy figures (premium, coverage, status, claims) with their <code>history</code> over the chosen minutes.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/analytics/topic/{key}?limit=15</code><span>The newest records of one topic, newest first, at most 50. <code>key</code> is <code>bronze_customers</code>, <code>bronze_policies</code>, <code>direct_customers</code>, <code>direct_policies</code>, <code>silver_customers</code>, <code>silver_policies</code>, <code>silver_violations</code>, <code>gold_kpis</code>, <code>gold_segments</code> or <code>gold_minute</code>; another key answers 404.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/api/analytics/stream?minutes=15&amp;topic=silver_customers&amp;vtopic=silver_policies</code><span>The same three answers as Server-Sent Events (<code>text/event-stream</code>), pushed when a topic changes, at most once a second. <code>topic</code> and <code>vtopic</code> are keys of the list above.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/mcp</code><span>The MCP server of this application without a client: server name, protocol version, the names of the tools and whether the writing tool is offered (<code>MCP_WRITE</code>).</span></div>
+        <div class="ep"><span class="verb post">POST</span><code>/mcp</code><span>Model Context Protocol as JSON-RPC 2.0: <code>initialize</code>, <code>ping</code>, <code>tools/list</code>, <code>tools/call</code>. The body must be <code>application/json</code> (415 otherwise); a request from a page of another origin is refused with 403. A tool that fails answers 200 with <code>isError: true</code> and a readable text. There is no login on this route.</span></div>
+      </div></section>
+
+      <section class="card" id="a-health"><div class="card-pad">
+        <h2>Health and pages</h2>
+        <div class="ep"><span class="verb get">GET</span><code>/healthz</code><span>The process is alive.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/readyz</code><span>The output directory is writable. Targets are not part of readiness, so a Kafka outage does not take the page away.</span></div>
+        <div class="ep"><span class="verb get">GET</span><code>/docs</code><span>The Guide as a page of its own (also <code>/app-docs</code>). The interactive OpenAPI page is <code>/swagger</code>.</span></div>
+      </div></section>
+
+      <section class="card" id="a-curl"><div class="card-pad">
+        <h2>A complete run with curl</h2>
+        <pre class="code">BASE=http://localhost:8000
+
+<span class="c"># 1. Is Kafka reachable and are the topics there?</span>
+curl -s "$BASE/api/probe?service=kafka" | jq '.services[0] | {state, headline}'
+
+<span class="c"># 2. Generate 1000 customers, 10 % without e-mail</span>
+JOB=$(curl -s -X POST "$BASE/generate" -H 'Content-Type: application/json' \
+  -d '{"record_count":1000,"quality_rules":{"missing_emails":10}}' | jq -r .job_id)
+
+<span class="c"># 3. Wait for the job</span>
+until [ "$(curl -s "$BASE/status/$JOB" | jq -r .status)" = completed ]; do sleep 1; done
+
+<span class="c"># 4. Send as Avro, then download the same data as CSV</span>
+curl -s -X POST "$BASE/send-to-kafka/$JOB" -H 'Content-Type: application/json' -d '{"message_format":"avro"}' | jq
+curl -sO -J "$BASE/download/$JOB"</pre>
+        <table class="ref">
+          <tr><th>Status</th><th>Meaning</th></tr>
+          <tr><td>200</td><td>Done. For a send route read <code>success</code>: a target that refused the data still answers 200.</td></tr>
+          <tr><td>400</td><td>The job is not completed yet.</td></tr>
+          <tr><td>403</td><td>Connection settings are read-only in this deployment.</td></tr>
+          <tr><td>404</td><td>Unknown job (jobs are removed after a while) or unknown target.</td></tr>
+          <tr><td>409</td><td>The scheduled stream cannot be controlled from here; <code>detail</code> says why.</td></tr>
+          <tr><td>422</td><td>A value is out of range or a setting is not valid; <code>detail</code> says which one.</td></tr>
+        </table>
+      </div></section>
+
+    </div>
+  </div>
+{% endraw %}
+{% include "_foot.html" %}
+</div></main>
+</div>
+</body>
+</html>

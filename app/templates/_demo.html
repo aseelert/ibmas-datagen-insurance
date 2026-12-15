@@ -1,0 +1,50 @@
+  {# The Demo page ("Studio"): everything to set on the left, the result on the right. One dataset, generated and sent with one
+     button. Every number is read from the application (job status, send results, PostgreSQL and topic counts); static/demo.js
+     fills it. The number of customers and the share of every defect can be set exactly; the gear of a target opens its settings. #}
+  <section class="view" id="view-demo">
+    <header class="page-head"><div><h1>Generate</h1><p class="tagline">Set it up on the left, watch the result on the right.</p></div>
+      <div class="dm-health"><button type="button" class="pill pill-checking" id="dmHealth" title="The state of the services this page uses">Checking …</button></div></header>
+    <div class="dm-studio">
+      <div class="card pad dm-setup" id="dmSteps">
+        <section>
+          <h2>Dataset</h2>
+          <div class="seg dm-wide" id="dmLang" role="group" aria-label="Language"><button type="button" data-v="en_US">English (US)</button><button type="button" data-v="de">Deutsch</button></div>
+          <div class="chips dm-chips" id="dmAmount" role="group" aria-label="Number of customers"><button type="button" class="chip" data-v="100">100</button><button type="button" class="chip" data-v="2000">2,000</button><button type="button" class="chip" data-v="10000">10,000</button><button type="button" class="chip" data-v="100000">100,000</button></div>
+          <div class="dm-exact"><label for="dmCount">or exactly</label><span class="stepper"><button type="button" data-step="-1" tabindex="-1" aria-label="Less">−</button><input type="number" id="dmCount" min="10" max="100000" step="10" value="2000"><button type="button" data-step="1" tabindex="-1" aria-label="More">+</button></span><span>customers</span></div>
+        </section>
+        <section>
+          <h2>Data quality<span class="tag" id="dmCustom" hidden>your own shares</span></h2>
+          <div class="dm-presets" id="dmPreset" role="group" aria-label="Data quality">
+            <button type="button" data-v="clean" style="background:var(--p-green)"><b>Clean demo</b><span>no defects</span></button>
+            <button type="button" data-v="typical" style="background:var(--p-yellow)"><b>Typical</b><span>a few</span></button>
+            <button type="button" data-v="bad" style="background:var(--p-peach)"><b>Bad data day</b><span>many</span></button>
+          </div>
+          <div class="dm-rates" id="dmRates" role="group" aria-label="Share of the customers that get each defect">
+            <label class="dm-rate r-missingmail"><span>E-mail missing</span><input type="range" min="0" max="50" step="1" data-r="0"><output></output></label>
+            <label class="dm-rate r-wrongmail"><span>E-mail malformed</span><input type="range" min="0" max="50" step="1" data-r="1"><output></output></label>
+            <label class="dm-rate r-missingmarital"><span>Marital status missing</span><input type="range" min="0" max="50" step="1" data-r="2"><output></output></label>
+            <label class="dm-rate r-outofrangeage"><span>Age outside 18 to 90</span><input type="range" min="0" max="50" step="1" data-r="3"><output></output></label>
+          </div>
+        </section>
+        <section>
+          <h2>Send to</h2>
+          <div class="dm-targets" id="dmTargets"><p class="muted">Checking the connections …</p></div>
+          <a class="dm-conn" href="#connections">Addresses and logins: Connections →</a>
+        </section>
+      </div>
+      <div class="dm-stage">
+        <div class="card hero dm-hero">
+          <div class="dm-line1"><span class="hero-tag" id="dmTag">Next run</span><p id="dmStatus" aria-live="polite"></p><button type="button" class="btn dm-run" id="dmRun">Generate and send</button></div>
+          <div class="progress" id="dmProgress" hidden><i></i></div>
+          <div class="dm-kpis" id="dmKpis"></div>
+          <div class="dm-foot"><ol class="dm-phases" id="dmPhases" aria-label="Steps of the run"></ol>
+            <div class="dm-actions" id="dmResult" hidden><button type="button" class="btn btn-sm hero-ghost" id="dmRows">Show rows</button><a class="btn btn-sm hero-ghost" id="dmCsvC" href="#demo">customers.csv</a><a class="btn btn-sm hero-ghost" id="dmCsvP" href="#demo">policies.csv</a><a class="btn btn-sm hero-ghost" id="dmZip" href="#demo">ZIP</a></div></div>
+        </div>
+        <div class="dm-tiles" id="dmTiles"></div>
+        <div class="card pad">
+          <div class="dm-flow-head"><h2>Where the rows travel</h2><p id="dmFlowNote"></p></div>
+          <div class="dm-flow" id="dmFlow"></div>
+        </div>
+      </div>
+    </div>
+  </section>

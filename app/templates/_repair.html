@@ -1,0 +1,13 @@
+<div class="section-title"><h2>Repair defects</h2><p>Fix customers in PostgreSQL that break one of the four rules. Every repair is an update, so Debezium sends a change event for it.</p></div>
+<div class="card pad rp-card" id="repairCard">
+  <div class="rp-head">
+    <div><b class="rp-big num" id="rpDefective">–</b> <span id="rpHeadText" class="rp-headtext">Reading the table …</span></div>
+    <div class="rp-head-actions"><span class="rp-all">All four rules</span>
+      <button class="btn btn-sm" type="button" data-rp-run="10" data-rp-rule="" disabled>Repair 10</button>
+      <button class="btn btn-sm btn-primary" type="button" data-rp-run="all" data-rp-rule="" disabled>Repair all</button>
+    </div>
+  </div>
+  <div class="rp-rules" id="rpRules"></div>
+  <div class="rp-result" id="rpResult" hidden></div>
+  <p class="hint rp-watch" id="rpWatch">After a repair, watch the change topic: every repaired customer gets a new change event. If the repaired customer now passes all four rules, Flink writes it to <code>insurance.silver.customers</code>, and no further violation events are written for that customer. Violation events that already exist stay in their topic.</p>
+</div>

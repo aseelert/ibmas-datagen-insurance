@@ -1,0 +1,322 @@
+/* Insurance Bublex: Guide (view "Guide" in the application, and the standalone page /docs).
+   Loaded after app.css and built on its tokens (colours, radii, shadows, fonts). Light theme only.
+   The first block (.guide, .toc, .doc, table.ref) is the documentation shell that /api-docs uses as well.
+   Text sizes: 14.5px body, 13.5px tables, 12.5px secondary and code, 11.5px smallest (labels, tags). */
+
+/* ---- shell: page grid, contents, document column ---------------------------------------------------------------------- */
+.guide{display:grid;grid-template-columns:236px minmax(0,1fr);gap:16px;align-items:start}
+.guide>.g-hero{grid-column:1/-1}
+.doc{display:flex;flex-direction:column;gap:16px;min-width:0}
+.doc section{scroll-margin-top:18px}
+.doc .card-pad{min-width:0;padding:28px 30px 30px}
+.doc .card-pad>*+*{margin-top:14px}
+.doc h2{font-size:21px;line-height:1.25;letter-spacing:-.02em}
+.doc h3{font-size:16px;line-height:1.3}
+.g-doc h3{margin-top:0}
+.doc h4{font:600 14px/1.35 var(--sans);letter-spacing:0;color:var(--ink)}
+.doc p,.doc li{font-size:14.5px;line-height:1.6;color:var(--ink-2);max-width:76ch}
+.doc p b,.doc li b{color:var(--ink);font-weight:600}
+.doc a{color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px solid rgba(91,83,240,.3)}
+.doc a:hover{border-bottom-color:var(--accent)}
+.doc ul,.doc ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+:where(.doc) code{font-size:12.5px;padding:1px 6px;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.doc p code,.doc li code{white-space:nowrap}
+.doc pre.code{position:relative;max-width:100%;padding:18px 20px;border-radius:var(--radius-sm);font:12.5px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.doc pre.code[data-lang]::before{content:attr(data-lang);float:right;margin:-6px -6px 6px 14px;padding:0 9px;border-radius:99px;background:var(--surface);color:var(--ink-3);font:600 11.5px/21px var(--sans);letter-spacing:.02em}
+.eyebrow{font:600 11.5px/1.3 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--accent-ink)}
+
+.toc{position:sticky;top:18px;z-index:4;display:flex;flex-direction:column;gap:2px;padding:18px 12px 14px;background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);font-size:13px}
+.toc-h{padding:0 12px 2px;font:600 15px/1.3 var(--display);letter-spacing:-.01em;color:var(--ink)}
+.toc-g{display:flex;flex-direction:column;gap:2px}
+.toc b{padding:14px 12px 5px;font:600 11.5px/1.3 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.toc>b:first-child{padding-top:2px}
+.toc a{display:flex;align-items:center;min-height:32px;padding:5px 12px;border:0;border-radius:99px;color:var(--ink-2);font:400 13px/1.3 var(--sans);text-decoration:none;transition:background .12s,color .12s}
+.toc a:hover{background:var(--surface-3);color:var(--ink)}
+.toc .ts{display:none}
+
+@media(max-width:980px){.guide{grid-template-columns:minmax(0,1fr)}.toc{position:static}}
+
+/* Guide only: below 1360px the contents become a bar of pills that stays at the top of the window, so the sections
+   get the full width. The strip behind the bar has the page colour and hides what scrolls underneath. */
+@media(max-width:1359px){
+  .g-guide{grid-template-columns:minmax(0,1fr)}
+  .g-guide>.toc{top:8px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;padding:6px;border-radius:23px;background:none;box-shadow:none}
+  .g-guide>.toc::before{content:"";position:absolute;z-index:-2;inset:-8px 0 -7px;background:var(--bg)}
+  .g-guide>.toc::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:var(--surface);box-shadow:var(--shadow)}
+  .g-guide .toc-h,.g-guide .toc b{display:none}
+  .g-guide .toc-g{flex-direction:row;align-items:center;gap:4px}
+  .g-guide .toc-g+.toc-g::before{content:"";width:1px;height:18px;margin:0 5px;background:var(--line-2)}
+  .g-guide .toc a{min-height:0;height:34px;padding:0 13px;font-weight:600;font-size:12.5px;white-space:nowrap}
+  .g-guide .toc .tl{display:none}.g-guide .toc .ts{display:inline}
+  .g-guide .doc section{scroll-margin-top:68px}
+  .g-guide .g-cmp thead th{top:60px}
+}
+@media(max-width:999px){
+  .g-guide>.toc{position:static}.g-guide>.toc::before{display:none}
+  .g-guide .toc-g+.toc-g::before{display:none}
+  .g-guide .doc section{scroll-margin-top:14px}
+  .g-guide .g-cmp thead th{top:0}
+}
+
+/* The entry of the section that crosses a thin band near the top of the window is shown as the dark pill.
+   Scroll-driven animation, CSS only; browsers without it simply show no marker. */
+@supports (animation-timeline:view()) and (timeline-scope:--a){
+  .guide{timeline-scope:--g-data,--g-options,--g-targets,--g-platforms,--g-etl,--g-etl-dq,--g-contract,--g-enrich}
+  .g-doc>section{view-timeline-axis:block;view-timeline-inset:92px calc(100% - 104px)}
+  #g-data{view-timeline-name:--g-data}#g-options{view-timeline-name:--g-options}#g-targets{view-timeline-name:--g-targets}
+  #g-platforms{view-timeline-name:--g-platforms}#g-etl{view-timeline-name:--g-etl}#g-etl-dq{view-timeline-name:--g-etl-dq}
+  #g-contract{view-timeline-name:--g-contract}#g-enrich{view-timeline-name:--g-enrich}
+  .toc a[href^="#g-"]{animation:g-spy 1ms linear none}
+  .toc a[href="#g-data"]{animation-timeline:--g-data}.toc a[href="#g-options"]{animation-timeline:--g-options}
+  .toc a[href="#g-targets"]{animation-timeline:--g-targets}.toc a[href="#g-platforms"]{animation-timeline:--g-platforms}
+  .toc a[href="#g-etl"]{animation-timeline:--g-etl}.toc a[href="#g-etl-dq"]{animation-timeline:--g-etl-dq}
+  .toc a[href="#g-contract"]{animation-timeline:--g-contract}.toc a[href="#g-enrich"]{animation-timeline:--g-enrich}
+}
+@keyframes g-spy{from,to{background:var(--ink);color:#fff;font-weight:600}}
+
+/* ---- hero ------------------------------------------------------------------------------------------------------------- */
+.g-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:26px 44px;align-items:center;padding:32px 34px;border-radius:var(--radius);background:var(--hero);color:var(--hero-ink)}
+.g-hero-text{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
+.g-hero-tag{display:inline-flex;align-items:center;height:24px;padding:0 11px;border-radius:99px;background:var(--hero-2);color:var(--hero-ink-2);font:600 12px var(--sans)}
+.g-hero h2{font-size:27px;line-height:1.2;letter-spacing:-.025em;color:#fff;max-width:22ch}
+.g-hero p{font-size:14.5px;line-height:1.6;color:var(--hero-ink-2);max-width:62ch}
+.g-hero-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.g-hero-links a{display:inline-flex;align-items:center;height:36px;padding:0 15px;border-radius:99px;border:1px solid var(--hero-line);color:#fff;font:600 13px var(--sans);text-decoration:none;white-space:nowrap;transition:background .12s}
+.g-hero-links a:hover{background:var(--hero-2)}
+.g-hero-links a:first-child{background:#fff;border-color:#fff;color:var(--hero)}.g-hero-links a:first-child:hover{background:#ecedf5;border-color:#ecedf5}
+.g-hero-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}
+.g-hero-nums div{display:flex;flex-direction:column-reverse;justify-content:center;gap:10px;min-height:132px;padding:18px 8px;border-radius:var(--radius-sm);background:var(--hero-2);text-align:center}
+.g-hero-nums dd{margin:0;font:600 52px/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#fff}
+.g-hero-nums dt{font:600 12.5px/1.3 var(--sans);color:var(--hero-ink-2)}
+@media(max-width:1180px){.g-hero{grid-template-columns:minmax(0,1fr)}.g-hero h2{max-width:none}.g-hero-nums div{min-height:104px;padding:14px 8px}.g-hero-nums dd{font-size:42px}}
+@media(max-width:640px){.g-hero{padding:24px 22px}.g-hero-nums{grid-template-columns:1fr 1fr}}
+
+/* ---- sections ----------------------------------------------------------------------------------------------------------- */
+.g-sec{display:flex;flex-direction:column;gap:18px;padding:30px 32px 32px;background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+.g-sec>*{margin:0;min-width:0}
+.g-head{display:flex;flex-direction:column;gap:8px}
+.g-head .g-lead{margin-top:4px}
+.doc .g-lead{font-size:15px;max-width:74ch}
+.g-sec>h3{margin-top:8px;padding-top:24px;border-top:1px solid var(--line)}
+.g-sec>h3+*{margin-top:-6px}
+.doc .g-fine{font-size:12.5px;line-height:1.5;color:var(--ink-3);max-width:88ch}
+.g-fine code{font-size:12px}
+
+/* pastel families, shared by tiles, call-outs and table heads */
+.g-lilac{--g-bg:var(--p-lilac);--g-ink:var(--accent-ink)}
+.g-blue{--g-bg:var(--p-blue);--g-ink:var(--info)}
+.g-green{--g-bg:var(--p-green);--g-ink:var(--ok)}
+.g-yellow{--g-bg:var(--p-yellow);--g-ink:var(--warn)}
+.g-grey{--g-bg:var(--p-grey);--g-ink:var(--ink-2)}
+
+/* call-out */
+.g-note{display:grid;grid-template-columns:38px minmax(0,1fr);gap:2px 14px;align-items:start;padding:16px 20px 17px 16px;border-radius:var(--radius-sm);background:var(--g-bg,var(--surface-2))}
+.g-note>*{grid-column:2;margin:0}
+.g-note-ico{grid-column:1;grid-row:1;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.72);color:var(--g-ink,var(--ink-2))}
+.g-note-ico svg{width:20px;height:20px}
+.g-note h4{grid-row:1;align-self:center}
+.doc .g-note p{font-size:14px;line-height:1.55;color:var(--ink);opacity:.86;max-width:82ch}
+.g-note code{background:rgba(255,255,255,.66);border-color:transparent;color:var(--ink)}
+
+/* ---- data model: the two records ---------------------------------------------------------------------------------------- */
+.g-entities{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.g-entity{border-radius:var(--radius-sm);background:var(--surface-2);overflow:hidden}
+.g-entity header{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--g-bg)}
+.g-entity h3{font-size:15px}
+.g-entity .tag{background:rgba(255,255,255,.7);color:var(--g-ink)}
+.g-entity ul{display:block;list-style:none;margin:0;padding:12px 18px 14px;columns:2;column-gap:22px}
+.doc .g-entity li{display:flex;align-items:center;gap:7px;min-height:27px;max-width:none;break-inside:avoid;font-size:12.5px;line-height:1.3;color:var(--ink-3)}
+.doc .g-entity li b{font:500 12.5px var(--mono);color:var(--ink)}
+.g-entity em,.g-legend em{font:600 11.5px/18px var(--sans);font-style:normal;padding:0 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink)}
+.g-entity li i,.g-legend i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--rc,var(--line-2))}
+.g-entity li i+i{margin-left:-3px}
+.doc .g-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;max-width:none;font-size:12.5px;line-height:1.4;color:var(--ink-3)}
+.g-legend>span{display:inline-flex;align-items:center;gap:7px}
+@media(max-width:760px){.g-entities{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- example rows: small tables in a panel -------------------------------------------------------------------------------- */
+.g-example{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:16px 18px 18px;border-radius:var(--radius-sm);background:var(--surface-2);container-type:inline-size}
+.g-example>*{margin:0;max-width:100%}
+.doc .g-example-cap{font:600 11.5px/1.3 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.doc .g-example-note{font-size:12.5px;line-height:1.5;color:var(--ink-3);max-width:92ch}
+.g-example code{background:var(--surface)}
+.g-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.g-row.g-top{align-items:flex-start}
+.g-op{flex:none;min-width:22px;text-align:center;font:600 17px/1 var(--display);color:var(--ink-3);white-space:nowrap}
+.g-top>.g-op{align-self:center}
+.g-op small{display:none;font:600 12.5px var(--sans);letter-spacing:0}
+/* two tables that would not fit side by side are stacked on purpose instead of wrapping by chance */
+@container (max-width:880px){
+  .g-row.g-stack{flex-direction:column;align-items:flex-start;gap:8px}
+  .g-stack>.g-op{padding-left:12px;font-size:15px}.g-stack>.g-op small{display:inline}
+}
+.doc .g-via{display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:3px 14px 3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);font-size:12.5px;font-weight:600;line-height:1.3}
+.g-via::before{content:"";flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:var(--g-down) center/contain no-repeat;mask:var(--g-down) center/contain no-repeat;
+  --g-down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v15M6 13l6 6 6-6'/%3E%3C/svg%3E")}
+.g-via code{background:rgba(255,255,255,.7);border-color:transparent;color:inherit}
+.g-tbl{flex:0 1 auto;min-width:0;max-width:100%;margin:0;border-radius:12px;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+.g-tbl figcaption{margin:0;padding:8px 12px 7px;border-bottom:1px solid var(--line);font:600 12px/1.3 var(--mono);color:var(--ink)}
+.g-tbl figcaption span{margin-left:6px;font:400 11.5px var(--sans);color:var(--ink-3)}
+.g-tbl table{border-collapse:collapse;font:12px/1.35 var(--mono)}
+.g-tbl th,.g-tbl td{padding:7px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+.g-tbl th{font-weight:600;font-size:11.5px;color:var(--ink-3)}
+.g-tbl td{color:var(--ink-2);height:30px}
+.g-tbl tr:last-child td{border-bottom:0}
+.g-tbl tr:last-child td:first-child{border-bottom-left-radius:12px}.g-tbl tr:last-child td:last-child{border-bottom-right-radius:12px}
+.g-tbl .key{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
+.g-tbl .new{background:var(--ok-bg);color:var(--ok);font-weight:600}
+.g-tbl .bad{background:var(--bad-bg);color:var(--bad);font-weight:600}
+
+/* ---- reference tables --------------------------------------------------------------------------------------------------- */
+table.ref{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px;line-height:1.5}
+table.ref th,table.ref td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+table.ref th{padding:9px 14px;border-bottom:0;background:var(--surface-2);font:600 11.5px/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+table.ref th:first-child{border-radius:10px 0 0 10px}table.ref th:last-child{border-radius:0 10px 10px 0}
+table.ref td{color:var(--ink-2)}
+table.ref td:first-child{color:var(--ink);font-weight:600;white-space:normal}
+table.ref tr:last-child td{border-bottom:0}
+table.ref code{overflow-wrap:break-word}
+table.g-opt,table.g-set,table.g-env,table.g-stages{table-layout:fixed}
+.g-opt th:nth-child(1){width:19%}.g-opt th:nth-child(2){width:31%}.g-opt th:nth-child(3){width:max(16%,154px)}
+.g-set th:nth-child(1){width:19%}.g-set th:nth-child(2){width:31%}
+.g-env th:nth-child(1){width:270px}
+.g-stages th:nth-child(1){width:132px}
+table.g-env td:first-child{font:600 12px/1.7 var(--mono);white-space:nowrap}
+table.g-env td.g-plain{font:600 13.5px/1.5 var(--sans)}
+/* variable table in less than 900px: the name moves above its three values, so the addresses are not broken in the middle */
+@container (max-width:899px){
+  .g-env tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g-env th:first-child{display:none}.g-env th:nth-child(2){border-radius:10px 0 0 10px}
+  table.g-env td{padding-top:6px;padding-bottom:14px}
+  table.g-env td:first-child{grid-column:1/-1;padding-top:14px;padding-bottom:0;border-bottom:0;word-spacing:14px}
+  table.g-env td:first-child br{display:none}
+  table.g-env td.g-plain{word-spacing:0}
+}
+@container (max-width:560px){.g-env tr{grid-template-columns:minmax(0,1fr)}.g-env tr:first-child{display:none}}
+.g-sw{display:inline-block;width:10px;height:10px;margin-right:9px;border-radius:3px;background:var(--rc)}
+.g-flag{display:inline-flex;align-items:center;height:23px;padding:0 10px;border-radius:99px;background:var(--rb,var(--surface-3));color:var(--ri,var(--ink-2));font:600 12px var(--mono)}
+.doc table.ref td p{font-size:13.5px;line-height:1.5;max-width:84ch}
+.doc code.g-block{display:block;margin:7px 0;padding:9px 12px;border:0;border-radius:10px;background:var(--surface-2);font:12.5px/1.6 var(--mono);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+td>code.g-block:last-child,dd>code.g-block:last-child{margin-bottom:0}
+
+/* databases, connection check */
+.g-dbs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.g-db{border-radius:var(--radius-sm);background:var(--surface-2);padding:6px 18px 16px}
+.g-db header{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-2)}
+.g-db h4{font:600 15px/1.3 var(--display);letter-spacing:-.01em}
+.g-db dl{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px 14px;margin:14px 0 0}
+.g-db dt{padding-top:2px;font:600 11.5px/1.5 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.g-db dd{margin:0;font-size:13.5px;line-height:1.75;color:var(--ink-2)}
+.g-db code{background:var(--surface)}.g-db code.g-block{margin:0;background:var(--surface)}
+@media(max-width:1099px){.g-db dl{grid-template-columns:minmax(0,1fr);gap:4px}.g-db dd{margin-bottom:10px}.g-db dd:last-child{margin-bottom:0}}
+@media(max-width:760px){.g-dbs{grid-template-columns:minmax(0,1fr)}}
+.doc .g-steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;counter-reset:g-step}
+.doc .g-steps li{counter-increment:g-step;display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 12px;align-items:center;max-width:none;padding:12px 14px;border-radius:var(--radius-sm);background:var(--surface-2);font-size:12.5px;line-height:1.4;color:var(--ink-3)}
+.g-steps li::before{content:counter(g-step);grid-row:1/3;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ok-bg);color:var(--ok);font:700 13px var(--sans)}
+.doc .g-steps b{font-size:13.5px;color:var(--ink)}
+@media(max-width:900px){.doc .g-steps{grid-template-columns:1fr 1fr}}
+
+/* ---- platforms: four tiles and the comparison ---------------------------------------------------------------------------- */
+.g-pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:99px;font:600 11.5px var(--sans);white-space:nowrap}
+.g-pill::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
+.g-in{background:var(--ok-bg);color:var(--ok)}
+.g-part{background:var(--warn-bg);color:var(--warn)}
+.g-self{background:var(--off-bg);color:var(--ink-2)}
+.g-sep{background:var(--info-bg);color:var(--info)}
+.doc .g-legend-pills{gap:8px 20px}
+table.g-cmp{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13.5px;line-height:1.5}
+.g-cmp th,.g-cmp td{padding:13px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.g-cmp tbody th{padding-left:0;font:600 13.5px/1.45 var(--sans);color:var(--ink)}
+.g-cmp td{color:var(--ink-2)}
+/* Column heads and the "who runs it" row form one pastel tile per platform; the heads stay at the top of the window while the table scrolls. */
+.g-cmp thead td{width:150px;padding:0;border:0}
+.g-cmp .g-who td{position:relative;border:solid transparent;border-width:0 5px;background:var(--g-bg) padding-box}
+.g-cmp thead th{position:sticky;top:0;z-index:3;padding:14px 18px 6px;border:0;background:var(--surface);font:600 15px/1.3 var(--display);letter-spacing:-.015em;color:var(--ink)}
+.g-cmp thead th::before{content:"";position:absolute;z-index:-1;inset:0 5px;border-radius:14px 14px 0 0;background:var(--g-bg)}
+.g-cmp thead .tag{margin-left:4px;vertical-align:1px;background:rgba(255,255,255,.7);color:var(--ink-2)}
+.g-cmp .g-who th,.g-cmp .g-who td{border-bottom:0}
+.g-cmp .g-who th{padding-top:6px}
+.g-cmp .g-who td{padding:2px 13px 44px;border-radius:0 0 19px 19px}
+.doc .g-who p{font-size:13.5px;line-height:1.5;color:var(--ink);max-width:none}
+.doc .g-who a{position:absolute;left:13px;bottom:14px;border:0;font-size:12.5px;color:var(--ink-2)}
+.doc .g-who a::after{content:" \2197";font-weight:400}
+.doc .g-who a:hover{color:var(--ink)}
+.g-cmp .g-who+tr th,.g-cmp .g-who+tr td{padding-top:18px}
+.g-cmp td .g-pill{display:flex;width:fit-content;margin:0 0 7px}
+.g-cmp td.g-span div{margin:-8px -11px;padding:8px 11px;border-radius:10px;background:var(--surface-2)}
+.g-cmp tr.g-app th,.g-cmp tr.g-app td{border-bottom:0;background:var(--accent-soft);color:var(--ink)}
+.g-cmp tr.g-app th{padding-left:18px;border-radius:var(--radius-sm) 0 0 var(--radius-sm);color:var(--accent-ink)}
+.g-cmp tr.g-app td:last-child{border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.g-cmp tbody tr:nth-last-child(2) th,.g-cmp tbody tr:nth-last-child(2) td{border-bottom-color:transparent}
+.doc .g-five{list-style:none;padding:0;flex-direction:row;flex-wrap:wrap;gap:6px;margin:4px 0 6px;counter-reset:g-five}
+.doc .g-five li{counter-increment:g-five;display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px 0 5px;border-radius:99px;background:rgba(255,255,255,.72);font-size:12.5px;font-weight:600;line-height:1;color:var(--ink);max-width:none}
+.g-five li::before{content:counter(g-five);display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--accent);color:#fff;font:700 11.5px var(--sans)}
+/* When the table gets less than 1000px (side contents on a laptop, or a small window) the row label moves above its
+   four cells, so the columns keep a readable width. .g-fit is the wrapper that is measured. */
+.g-fit{container-type:inline-size}
+@container (max-width:999px){
+  .g-cmp thead tr,.g-cmp tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .g-cmp thead td,.g-cmp .g-who th{display:none}
+  .g-cmp tbody th{grid-column:1/-1;padding:16px 18px 0;border-bottom:0;font:600 11.5px/1.3 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+  .g-cmp td{padding:8px 18px 16px}
+  .g-cmp .g-who+tr th{padding-top:20px}.g-cmp .g-who+tr td{padding-top:8px}
+  .g-cmp td.g-span{grid-column:span 2}
+  .g-cmp tr.g-app{margin-top:6px;border-radius:var(--radius-sm);background:var(--accent-soft)}
+  .g-cmp tr.g-app th,.g-cmp tr.g-app td{background:none}
+  .g-cmp tr.g-app th{padding:14px 18px 0;color:var(--accent-ink)}
+}
+@container (max-width:640px){
+  .g-cmp thead{display:none}
+  .g-cmp tbody tr{grid-template-columns:minmax(0,1fr)}
+  .g-cmp td,.g-cmp td.g-span{grid-column:1;padding:8px 18px 12px}
+  .g-cmp .g-who td{margin-bottom:8px;padding:14px 16px 44px;border-width:0;border-radius:var(--radius-sm)}.doc .g-who a{left:16px}
+  .g-cmp tr.g-app td{padding:8px 18px 12px}
+  .g-cmp td.g-span div{margin:0;padding:0;background:none}
+  .g-cmp td::before{content:attr(data-p);display:block;margin-bottom:4px;font:600 13.5px var(--display);color:var(--ink)}
+}
+
+/* ---- diagrams ----------------------------------------------------------------------------------------------------------- */
+figure{margin:0}
+.g-fig{display:flex;flex-direction:column;gap:10px}
+.g-canvas{padding:18px;border-radius:var(--radius-sm);background:var(--surface-2)}
+.g-canvas svg{display:block;width:100%;max-width:980px;height:auto;margin:0 auto;overflow:visible}
+.doc .g-fig figcaption{margin:0;font-size:12.5px;line-height:1.5;color:var(--ink-3);max-width:96ch}
+.d-box{fill:var(--surface);stroke:var(--line-2);stroke-width:1}
+.d-src{fill:var(--p-blue);stroke:none}.d-op{fill:var(--p-lilac);stroke:none}.d-ok{fill:var(--p-green);stroke:none}
+.d-bad{fill:var(--p-peach);stroke:none}.d-gold{fill:var(--p-yellow);stroke:none}
+.d-t{font:600 13px var(--sans);fill:var(--ink)}
+.d-s{font:400 12.5px var(--sans);fill:var(--ink-2)}
+.d-m{font:400 12.5px var(--mono);fill:var(--ink-2)}
+.d-lbl{font:600 12.5px var(--sans);fill:var(--ink-3)}
+.d-lbl-bad{font:600 12.5px var(--sans);fill:var(--bad)}
+.d-lane{font:600 12.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;fill:var(--ink-3)}
+.d-stmt{fill:var(--accent);font-weight:700}
+.d-no{fill:var(--accent)}.d-no-t{font:700 12.5px var(--sans);fill:#fff}
+.d-line{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:.1 9;animation:g-flow .9s linear infinite}
+.d-line-bad{fill:none;stroke:var(--bad);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5 5}
+.d-line-ref{fill:none;stroke:var(--ink-3);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:2 5}
+.d-arrow{fill:var(--accent)}.d-arrow-bad{fill:var(--bad)}.d-arrow-ref{fill:var(--ink-3)}
+@keyframes g-flow{to{stroke-dashoffset:-18.2}}
+
+/* ---- the three gates ---------------------------------------------------------------------------------------------------- */
+.doc .g-gates{list-style:none;padding:0;gap:0}
+.doc .g-gate{display:grid;grid-template-columns:38px minmax(0,1fr);gap:0 18px;max-width:none;padding-bottom:28px;position:relative}
+.doc .g-gate:last-child{padding-bottom:0}
+.g-gate::before{content:"";position:absolute;left:18px;top:44px;bottom:6px;width:2px;border-radius:2px;background:var(--line)}
+.g-gate:last-child::before{display:none}
+.g-gate-no{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;font:600 16px var(--display)}
+.g-gate-body{display:flex;flex-direction:column;gap:14px;min-width:0}
+.g-gate-body>*{margin:0}
+.g-gate-body h3{min-height:38px;display:flex;align-items:center;font-size:17px;color:var(--ink)}
+.g-gate-body h3+p{margin-top:-6px}
+.doc .g-avail{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:none;font-size:12.5px;line-height:1.3;color:var(--ink-3)}
+.g-avail>span:first-child{margin-right:4px;font-weight:600}
+.doc .g-points{list-style:none;padding:0;gap:10px}
+.doc .g-points li{position:relative;padding-left:22px}
+.g-points li::before{content:"";position:absolute;left:3px;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+
+/* ---- narrow screens ------------------------------------------------------------------------------------------------------ */
+@media(max-width:1099px){
+  .g-sec{padding:26px 24px 28px}.g-canvas{padding:14px 12px}
+}
+@media(max-width:640px){.g-sec{padding:22px 18px 24px}.g-entity ul{columns:1}.doc .g-steps{grid-template-columns:1fr}.doc .g-gate{grid-template-columns:1fr;gap:10px}.g-gate::before{display:none}}

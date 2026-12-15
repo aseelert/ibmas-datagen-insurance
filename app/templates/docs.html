@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<title>Guide · Insurance Bublex</title>
+</head>
+<body>
+{% set active = 'guide' %}
+<div class="app">
+{% include "_side.html" %}
+<main><div class="wrap">
+{% include "_top.html" %}
+  <header class="page-head">
+    <div><h1>Guide</h1><p class="tagline">What the data looks like, and how to join it.</p></div>
+    <div class="head-actions"><a class="btn" href="/#generate">Open the generator</a></div>
+  </header>
+  {% include "_guide.html" %}
+{% include "_foot.html" %}
+</div></main>
+</div>
+<script>
+// The guide is shared with the application, where "#generate" and "#connections" switch the view. On this page they lead back to it.
+document.querySelectorAll('.doc a[href^="#"]').forEach(function (a) {
+  if (!a.getAttribute('href').startsWith('#g-')) a.setAttribute('href', '/' + a.getAttribute('href'));
+});
+</script>
+</body>
+</html>

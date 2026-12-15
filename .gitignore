@@ -1,0 +1,14 @@
+# local configuration and generator output (connections.json can hold passwords)
+.env
+output/
+# a copy of the solution guide, put here by scripts/build.sh --explainer for one build
+app/static/explainer.html
+# mkdocs build output
+site/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+venv/
+.venv/
+.DS_Store

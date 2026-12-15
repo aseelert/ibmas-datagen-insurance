@@ -1,0 +1,91 @@
+{
+  "type": "record",
+  "name": "Customer",
+  "namespace": "com.ibm.insurance",
+  "fields": [
+    {
+      "name": "CustID",
+      "type": "int"
+    },
+    {
+      "name": "FirstName",
+      "type": "string"
+    },
+    {
+      "name": "LastName",
+      "type": "string"
+    },
+    {
+      "name": "Gender",
+      "type": "string"
+    },
+    {
+      "name": "DateOfBirth",
+      "type": "string"
+    },
+    {
+      "name": "StreetAddress",
+      "type": "string"
+    },
+    {
+      "name": "City",
+      "type": "string"
+    },
+    {
+      "name": "PhoneNumber",
+      "type": "string"
+    },
+    {
+      "name": "EmailAddress",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "MaritalStatus",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "Occupation",
+      "type": "string"
+    },
+    {
+      "name": "DateJoined",
+      "type": "string"
+    },
+    {
+      "name": "AnnualIncome",
+      "type": "double"
+    },
+    {
+      "name": "HealthStatus",
+      "type": "string"
+    },
+    {
+      "name": "PreferredContact",
+      "type": "string"
+    },
+    {
+      "name": "Governance",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "Locale",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    }
+  ]
+}
