@@ -25,9 +25,9 @@ docker compose up -d`) or in one of the platform repositories (both read the ima
 
 ```bash
 docker login
-scripts/build.sh --push --tag 2.0.0              # linux/amd64 and linux/arm64, pushes IMAGE:2.0.0
-scripts/build.sh --push --tag 2.0.0 --latest     # also moves IMAGE:latest
-IMAGE=quay.io/you/insurance-data-generator scripts/build.sh --push --tag 2.0.0
+scripts/build.sh --push --tag 2.0.1              # linux/amd64 and linux/arm64, pushes IMAGE:2.0.1
+scripts/build.sh --push --tag 2.0.1 --latest     # also moves IMAGE:latest
+IMAGE=quay.io/you/insurance-data-generator scripts/build.sh --push --tag 2.0.1
 ```
 
 The first `--push` creates a Buildx builder named `datagen-builder` (driver `docker-container`), because the default builder cannot
@@ -42,7 +42,7 @@ extra packages.
 | `--platforms P` / `PLATFORMS` | this machine, or `linux/amd64,linux/arm64` with `--push` | Target platforms |
 | `--explainer FILE` | none | Copies a solution guide (one HTML file) into the image; the pages then link to `/explainer` instead of the hosted guide |
 | `IMAGE` | `docker.io/aseelert/insurance-data-generator` | Repository |
-| `BASE_IMAGE` | `python:3.13-slim` | Base image |
+| `BASE_IMAGE` | `python:3.15-slim` | Base image |
 | `RELEASE` | git commit, `-dirty` with local changes | Shown in the log and on `/healthz` |
 
 The solution guide ("Confluent Platform on OpenShift", one HTML file) lives in the repository ibmas-confluent-openshift as

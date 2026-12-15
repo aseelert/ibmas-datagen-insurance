@@ -27,14 +27,14 @@ Run only the image against your own Kafka and PostgreSQL:
 
 ```bash
 cp .env.example .env                # addresses and passwords
-docker run -d -p 8087:8087 --env-file .env docker.io/aseelert/insurance-data-generator:2.0.0
+docker run -d -p 8087:8087 --env-file .env docker.io/aseelert/insurance-data-generator:2.0.1
 ```
 
 ## Build
 
 ```bash
 scripts/build.sh                                 # local build for this machine
-scripts/build.sh --push --tag 2.0.0 --latest     # linux/amd64 + linux/arm64, pushed to Docker Hub
+scripts/build.sh --push --tag 2.0.1 --latest     # linux/amd64 + linux/arm64, pushed to Docker Hub
 pip install -r requirements-dev.txt && pytest    # tests, no services needed
 ```
 

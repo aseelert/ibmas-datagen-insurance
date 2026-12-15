@@ -39,7 +39,7 @@ extra_css: [stylesheets/extra.css]
 extra:
   brand: Streaming Demos
   product: datagen
-  version: "Image 2.0.0 (current)"
+  version: "Image 2.0.1 (current)"
   generator: false
   products:
     - name: Confluent on OpenShift

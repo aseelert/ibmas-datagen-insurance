@@ -35,7 +35,7 @@ setup*. With the full Docker demo, Debezium and the change topics light up too, 
 
 ![Full Docker demo: the rows travel through PostgreSQL, Debezium, Schema Registry and the change topics; silver and gold count thousands of events](assets/screenshots/generator-stream-full.png)
 
-The **Flink SQL** box still says *not in this setup* on Docker, although Flink runs there: version 2.0.0 of the generator
+The **Flink SQL** box still says *not in this setup* on Docker, although Flink runs there: version 2.0.1 of the generator
 only knows Flink through Confluent Manager for Apache Flink, which only the OpenShift demo has. The silver and gold
 numbers, and the Analytics page below, show that Flink works.
 

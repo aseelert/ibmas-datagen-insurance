@@ -2,8 +2,8 @@
 # Build the image of the insurance data generator, optionally for several platforms and pushed to a registry.
 #
 #   scripts/build.sh                          build for this machine and load it into the local Docker (no push)
-#   scripts/build.sh --push --tag 2.0.0       build linux/amd64 + linux/arm64 and push IMAGE:2.0.0 (needs docker login)
-#   scripts/build.sh --push --tag 2.0.0 --latest   also move IMAGE:latest to this build
+#   scripts/build.sh --push --tag 2.0.1       build linux/amd64 + linux/arm64 and push IMAGE:2.0.1 (needs docker login)
+#   scripts/build.sh --push --tag 2.0.1 --latest   also move IMAGE:latest to this build
 #
 # Options and variables:
 #   --tag T          image tag (default: TAG or "dev")
@@ -12,7 +12,7 @@
 #   --platforms P    comma separated list, overrides PLATFORMS
 #   --explainer F    copy the solution guide (one HTML file) into the image; the pages then link to /explainer
 #   IMAGE            repository (default docker.io/aseelert/insurance-data-generator)
-#   BASE_IMAGE       base image (default python:3.13-slim)
+#   BASE_IMAGE       base image (default python:3.15-slim)
 #   RELEASE          shown in the log and on /healthz (default: git commit, "-dirty" with local changes)
 set -euo pipefail
 D=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -42,7 +42,7 @@ if [ -n "$EXPLAINER" ]; then
 fi
 
 TAGS=(-t "$IMAGE:$TAG"); [ "$LATEST" = 1 ] && TAGS+=(-t "$IMAGE:latest")
-ARGS=(--build-arg BASE_IMAGE="${BASE_IMAGE:-python:3.13-slim}" --build-arg RELEASE="$RELEASE" --build-arg BUILT="$BUILT" "${TAGS[@]}")
+ARGS=(--build-arg BASE_IMAGE="${BASE_IMAGE:-python:3.15-slim}" --build-arg RELEASE="$RELEASE" --build-arg BUILT="$BUILT" "${TAGS[@]}")
 if [ "$PUSH" = 1 ]; then
   PLATFORMS=${PLATFORMS:-linux/amd64,linux/arm64}
   # a docker-container builder is needed for several platforms at once; create it once

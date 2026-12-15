@@ -7,7 +7,7 @@ Pick the way that fits. Each one takes a few minutes. Check first that you have 
 One command. Docker downloads the image from Docker Hub and starts it.
 
 ```bash
-docker run -d --name insurance-datagen -p 8087:8087 docker.io/aseelert/insurance-data-generator:2.0.0
+docker run -d --name insurance-datagen -p 8087:8087 docker.io/aseelert/insurance-data-generator:2.0.1
 ```
 
 Open <http://localhost:8087>, choose a size (start with **100**) and press **Generate**. With no database and no Kafka
@@ -102,7 +102,7 @@ Then:
 
 ```bash
 docker run -d --name insurance-datagen -p 8087:8087 --env-file datagen.env \
-  docker.io/aseelert/insurance-data-generator:2.0.0
+  docker.io/aseelert/insurance-data-generator:2.0.1
 ```
 
 Good to know:
@@ -114,7 +114,7 @@ Good to know:
 - **Comments go on their own line** in an env file. Docker does not strip a `# comment` at the end of a value.
 - **The database and the tables** can be created by the generator: add `POSTGRES_ADMIN_USER` and `POSTGRES_ADMIN_PASSWORD`
   and run this once:
-  `docker run --rm --env-file datagen.env docker.io/aseelert/insurance-data-generator:2.0.0 python -m app.cli init-db`
+  `docker run --rm --env-file datagen.env docker.io/aseelert/insurance-data-generator:2.0.1 init-db`
 - **Kafka with a login** (SASL, TLS) and the other settings are listed in [Configuration](configuration.md) and in the
   repository's `.env.example`.
 - **Optional: let the checks see Debezium and Flink.** `CONNECT_URL=http://connect.example.com:8083` lets the Validate

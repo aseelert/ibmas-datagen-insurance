@@ -1,35 +1,80 @@
-# Insurance data generator (Insurance Bublex)
+# Insurance data generator
 
-Fake insurance customers and policies for streaming demos, in English and German, with deliberate data-quality defects
-(missing or malformed e-mail, missing marital status, age out of range). Writes to **PostgreSQL**, **Kafka** (Avro with Schema
-Registry, or JSON) and **Oracle**, and validates the pipeline behind them: brokers, Schema Registry, Kafka Connect with Debezium,
-Flink and governance. Web UI, REST API and an MCP server on port 8087.
+Fake insurance **customers** and **policies** for streaming demos, in English or German, with a few deliberate mistakes in
+them (missing or malformed e-mail, missing marital status, age out of range). The generator writes them to **PostgreSQL**
+and **Kafka** (Avro with Schema Registry, or JSON), and shows you live how far each row got through your pipeline:
+Debezium, Kafka, Flink SQL, silver and gold. Web page, REST API and MCP server on port 8087.
 
-- Documentation: https://aseelert.github.io/ibmas-datagen-insurance/
-- Source and build: https://github.com/aseelert/ibmas-datagen-insurance
-- Confluent Platform with Docker Compose: https://github.com/aseelert/ibmas-confluent-docker-all-in-one
-- Confluent Platform on OpenShift: https://github.com/aseelert/ibmas-confluent-openshift
+**Documentation:** https://aseelert.github.io/ibmas-datagen-insurance/
+
+## Try it: one command, no settings
+
+```bash
+docker run -d --name insurance-datagen -p 8087:8087 aseelert/insurance-data-generator:2.0.1
+```
+
+Open http://localhost:8087, pick a size and press **Generate**. Without a database or Kafka configured, you get CSV files
+to download.
+
+## With Kafka and PostgreSQL
+
+The quickest way is the small test stack (Kafka, Schema Registry, PostgreSQL and this image, already connected):
+
+```bash
+git clone https://github.com/aseelert/ibmas-datagen-insurance.git
+cd ibmas-datagen-insurance && docker compose up -d
+```
+
+For your own Kafka and PostgreSQL, put the addresses in a file and pass it with `--env-file`. The minimum:
+
+```bash
+POSTGRES_ENABLED=true
+POSTGRES_HOST=db.example.com
+POSTGRES_DB=insurance
+POSTGRES_USER=datagen
+POSTGRES_PASSWORD=change-me
+KAFKA_ENABLED=true
+KAFKA_BOOTSTRAP_SERVERS=kafka.example.com:9092
+KAFKA_SCHEMA_REGISTRY_URL=http://schema-registry.example.com:8081
+STREAM_SINKS=postgres,kafka
+```
+
+```bash
+docker run -d --name insurance-datagen -p 8087:8087 --env-file datagen.env aseelert/insurance-data-generator:2.0.1
+```
+
+Every setting: [Configuration](https://aseelert.github.io/ibmas-datagen-insurance/configuration/).
+
+## The whole streaming demo
+
+Two repositories run this image together with Confluent Platform, Debezium and Flink SQL, already configured:
+
+| Where | Repository | Documentation |
+|---|---|---|
+| Laptop (Docker Compose: OrbStack, Docker Desktop, Linux) | [ibmas-confluent-docker-all-in-one](https://github.com/aseelert/ibmas-confluent-docker-all-in-one) | [docs](https://aseelert.github.io/ibmas-confluent-docker-all-in-one/) |
+| OpenShift (Confluent for Kubernetes) | [ibmas-confluent-openshift](https://github.com/aseelert/ibmas-confluent-openshift) | [docs](https://aseelert.github.io/ibmas-confluent-openshift/) |
+| The generator itself: source, tests, image build | [ibmas-datagen-insurance](https://github.com/aseelert/ibmas-datagen-insurance) | [docs](https://aseelert.github.io/ibmas-datagen-insurance/) |
+
+## Commands
+
+The image runs the web application by default (`serve`). Other commands go after the image name:
+
+| Command | Does |
+|---|---|
+| `init-db` | creates the database, users, tables and the Debezium publication (needs `POSTGRES_ADMIN_USER` and `POSTGRES_ADMIN_PASSWORD`) |
+| `stream` | sends one round of new customers and updates |
+| `validate` | checks the whole pipeline and prints PASS / FAIL per check |
+| `schemas register` | registers the Avro schemas in Schema Registry |
+
+Example: `docker run --rm --env-file datagen.env aseelert/insurance-data-generator:2.0.1 validate`
 
 ## Tags
 
 | Tag | Platforms | |
 |---|---|---|
-| `2.0.0`, `latest` | linux/amd64, linux/arm64 | current application |
-| `CFK-ORA-PG` | linux/amd64, linux/arm64 | alias of 2.0.0 |
-| `1.2.0`, `1.1.0` | linux/amd64, linux/arm64 | previous application (September 2026) |
+| `2.0.1`, `latest` | linux/amd64, linux/arm64 | current version: Python 3.15 on Debian 13 |
+| `2.0.0` | linux/amd64, linux/arm64 | same application on Python 3.13 |
+| `CFK-ORA-PG` | linux/amd64, linux/arm64 | same image as 2.0.0 (old name) |
+| `1.2.0`, `1.1.0` | linux/amd64, linux/arm64 | previous version (September 2026) |
 
-## Run
-
-```bash
-docker run -d --name insurance-datagen -p 8087:8087 --env-file .env \
-  -v insurance-datagen-output:/app/output aseelert/insurance-data-generator:2.0.0
-```
-
-The variables are listed in `.env.example` of the source repository and on the Configuration page of the documentation. Main ones:
-`POSTGRES_ENABLED`, `POSTGRES_HOST`, `POSTGRES_PASSWORD`, `KAFKA_ENABLED`, `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SCHEMA_REGISTRY_URL`,
-`ORACLE_ENABLED`, `CONNECT_URL`, `CMF_URL`.
-
-Other commands: `init-db` (database, tables, Debezium publication), `stream` (one round), `validate` (end-to-end check),
-`schemas register`. Example: `docker run --rm --env-file .env aseelert/insurance-data-generator:2.0.0 validate`.
-
-Runs as a non-root user with any UID (OpenShift restricted SCC). No login on the web page: use it in a lab.
+Runs as a non-root user with any user ID (fits OpenShift's restricted policy). The web page has no login: use it in a lab.

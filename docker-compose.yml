@@ -43,7 +43,7 @@ services:
       retries: 20
   # creates the database insurance, the roles datagen and debezium, the tables and the publication (idempotent), then exits
   datagen-init:
-    image: ${DATAGEN_IMAGE:-docker.io/aseelert/insurance-data-generator:2.0.0}
+    image: ${DATAGEN_IMAGE:-docker.io/aseelert/insurance-data-generator:2.0.1}
     build: .
     depends_on: {postgres: {condition: service_healthy}}
     command: ["init-db"]
@@ -61,7 +61,7 @@ services:
       KAFKA_MIN_ISR: 1
       PUBLIC_URL: http://localhost:8087
   datagen:
-    image: ${DATAGEN_IMAGE:-docker.io/aseelert/insurance-data-generator:2.0.0}
+    image: ${DATAGEN_IMAGE:-docker.io/aseelert/insurance-data-generator:2.0.1}
     depends_on:
       datagen-init: {condition: service_completed_successfully}
       kafka: {condition: service_started}

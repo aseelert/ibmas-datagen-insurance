@@ -7,17 +7,18 @@ built from this repository only (see [Build it yourself](build.md)); the platfor
 
 | Tag | Platforms | What it is |
 |---|---|---|
-| `2.0.0`, `latest` | linux/amd64, linux/arm64 | The current application (Insurance Bublex), built from this repository. Used by both platform repositories. |
+| `2.0.1`, `latest` | linux/amd64, linux/arm64 | The current application (Insurance Bublex), built from this repository on `python:3.15-slim` (Debian 13). Used by both platform repositories. |
+| `2.0.0` | linux/amd64, linux/arm64 | The same application on `python:3.13-slim`. |
 | `CFK-ORA-PG` | linux/amd64, linux/arm64 | Alias of `2.0.0`, kept for deployments that still name it (it was the amd64-only test tag on OpenShift). |
 | `1.2.0`, `1.1.0` | linux/amd64, linux/arm64 | The previous application from September 2026 (other variables, Oracle Instant Client inside). Do not use them with this documentation. |
 
-Pin a version (`2.0.0`) in anything you want to reproduce; `latest` moves with every release.
+Pin a version (`2.0.1`) in anything you want to reproduce; `latest` moves with every release.
 
 ## Run
 
 ```bash
 docker run -d --name insurance-datagen -p 8087:8087 --env-file .env \
-  -v insurance-datagen-output:/app/output docker.io/aseelert/insurance-data-generator:2.0.0
+  -v insurance-datagen-output:/app/output docker.io/aseelert/insurance-data-generator:2.0.1
 ```
 
 The container listens on port 8087 and runs as UID 1001 (any UID works, as OpenShift requires). Generated files and saved
@@ -32,7 +33,7 @@ connection settings go to `/app/output`; mount a volume there to keep them. The 
 | `validate` | End-to-end validation; exit code 1 when a check fails |
 | `schemas register` / `schemas export` | Registers the Avro subjects when they are missing, or writes the `.avsc` files |
 
-Example: `docker run --rm --env-file .env docker.io/aseelert/insurance-data-generator:2.0.0 validate`.
+Example: `docker run --rm --env-file .env docker.io/aseelert/insurance-data-generator:2.0.1 validate`.
 
 ## Health and release
 

@@ -118,10 +118,10 @@ each. After that a line appears only when something happens:
 ------------------------------------------------------------------------------
   Insurance Bublex, the insurance data generator
 ------------------------------------------------------------------------------
-  Release          2.0.0 (3f2a91c, built 2026-12-10T12:00Z)
+  Release          2.0.1 (3f2a91c, built 2026-12-10T12:00Z)
   Open             https://insurance-datagen-confluent.apps.example.com
   Listens on       http://0.0.0.0:8087
-  Runs as          pod insurance-datagen-76f7d9b984-mgbdj in namespace confluent, Python 3.13.18, pid 1
+  Runs as          pod insurance-datagen-76f7d9b984-mgbdj in namespace confluent, Python 3.15.3, pid 1
   PostgreSQL       postgres.confluent.svc.cluster.local:5432/insurance, schema insurance
   Kafka            kafka.confluent.svc.cluster.local:9071, messages as avro
   ...
