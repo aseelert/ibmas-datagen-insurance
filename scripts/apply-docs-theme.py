@@ -1,14 +1,18 @@
 """Copy the shared documentation theme of this repository (overrides/, docs/stylesheets/extra.css, docs/assets/logo.svg)
 into another repository and set its mkdocs.yml theme and extra blocks:
     python3 scripts/apply-docs-theme.py ../ibmas-confluent-openshift "Platform 8.4.1 (CFK 3.4.1)" openshift
-The last argument names the current site in the bar of documentation sites: openshift, docker or datagen."""
+The last argument names the current site: openshift, docker or datagen. It sets the brand in the header and the logo
+(overrides/partials/icons/<site>.svg, copied to docs/assets/logo.svg)."""
 import pathlib, re, shutil, sys
 kit = pathlib.Path(__file__).resolve().parent.parent
 repo = pathlib.Path(sys.argv[1]); version = sys.argv[2]; product = sys.argv[3]
 if repo.resolve() != kit:                      # this repository already holds the theme files
     shutil.copytree(kit / "overrides", repo / "overrides", dirs_exist_ok=True)
-    for f in ("docs/stylesheets/extra.css", "docs/assets/logo.svg"):
-        (repo / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(kit / f, repo / f)
+    f = "docs/stylesheets/extra.css"
+    (repo / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(kit / f, repo / f)
+(repo / "docs/assets").mkdir(parents=True, exist_ok=True)       # every site has its own logo, in the same style
+shutil.copy(kit / "overrides/partials/icons" / f"{product}.svg", repo / "docs/assets/logo.svg")
+brand = {"openshift": "Streaming via OpenShift", "docker": "Streaming Local", "datagen": "Insurance Bublex"}[product]
 p = repo / "mkdocs.yml"; s = p.read_text()
 theme = '''theme:
   name: material
@@ -42,28 +46,38 @@ theme = '''theme:
 s = re.sub(r"theme:\n(?:  .*\n|    .*\n|      .*\n)+", theme, s, count=1)
 repo_url = re.search(r"repo_url: (\S+)", s).group(1)
 extra = f'''extra:
-  brand: Streaming Demos
+  brand: {brand}
   product: {product}
   version: "{version}"
   generator: false
   products:
-    - name: Confluent on OpenShift
+    - name: Streaming via OpenShift
+      sub: Confluent for Kubernetes
       id: openshift
       url: https://aseelert.github.io/ibmas-confluent-openshift/
-    - name: Confluent on Docker
+    - name: Streaming Local
+      sub: Confluent all-in-one
       id: docker
       url: https://aseelert.github.io/ibmas-confluent-docker-all-in-one/
-    - name: Insurance data generator
+    - spacer: true
+    - name: Insurance Bublex
+      sub: data generator
       id: datagen
       url: https://aseelert.github.io/ibmas-datagen-insurance/
     - name: Docker Hub image
       url: https://hub.docker.com/r/aseelert/insurance-data-generator
+      icon: docker
       external: true
   header_links:
     - name: GitHub
       url: {repo_url}
+      icon: github
     - name: Docker Hub
       url: https://hub.docker.com/r/aseelert/insurance-data-generator
+      icon: docker
+    - name: cp-all-in-one
+      url: https://github.com/confluentinc/cp-all-in-one
+      logo: docker
 '''
 s = re.sub(r"extra:\n(?:  .*\n|    .*\n|      .*\n)+", extra, s, count=1)
 s = s.replace("  - toc: {permalink: true}", "  - toc: {permalink: true, title: \"On this page:\"}")

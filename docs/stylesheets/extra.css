@@ -75,7 +75,12 @@ body { background: var(--cf-bg); font-family: "Inter", -apple-system, BlinkMacSy
 .cf-header__menu { display: none; color: var(--cf-ink); }
 .cf-header__search { flex: 0 1 480px; margin-left: 58px; min-width: 0; }
 .cf-header__actions { display: flex; align-items: center; gap: 16px; margin-left: auto; padding-left: 16px; }
-.cf-header__link { color: var(--cf-ink-2); font-size: 14px; white-space: nowrap; }
+.cf-header__link { color: var(--cf-ink-2); font-size: 14px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.cf-header__icon { width: 18px; height: 18px; display: block; flex: none; }
+.cf-header__icon svg, .cf-products__icon svg { width: 18px; height: 18px; display: block; }
+.cf-icon--github svg { fill: currentColor; }
+.cf-icon--docker svg { fill: #1d63ed; }                       /* the Docker logo in Docker's own blue, for links to Docker Hub */
+[data-md-color-scheme="slate"] .cf-icon--docker svg { fill: #4f8cff; }
 .cf-header__link:hover { color: var(--cf-link); }
 .cf-header__button { background: var(--cf-purple); color: #fff !important; padding: 8px 16px; border-radius: 4px; font-weight: 500; }
 .cf-header .md-header__option, .cf-header .md-header__button { color: var(--cf-ink-2); }
@@ -105,9 +110,14 @@ body { background: var(--cf-bg); font-family: "Inter", -apple-system, BlinkMacSy
 .cf-products__inner { padding: 0 24px; border-bottom: 1px solid var(--cf-line); max-width: 1440px; margin: 0 auto; }
 .cf-products__list { display: flex; margin: 0; padding: 0; list-style: none; overflow-x: auto; }
 .cf-products__link {
-  display: block; padding: 8px 12px; height: 42px; box-sizing: border-box; font-size: 14px; line-height: 24px;
+  display: flex; align-items: center; gap: 7px; padding: 8px 12px; height: 42px; box-sizing: border-box; font-size: 14px; line-height: 24px;
   color: var(--cf-ink-2); border-bottom: 2px solid transparent; white-space: nowrap;
 }
+.cf-products__icon svg { width: 18px; height: 18px; display: block; }
+.cf-products__sub { font-size: 12px; font-weight: 400; color: var(--cf-ink-3); }
+.cf-products__ext { font-size: 12px; color: var(--cf-ink-3); }
+.cf-products__spacer { flex: none; width: 1px; height: 20px; align-self: center; background: var(--cf-line); margin: 0 14px; }
+@media screen and (max-width: 76.1875em) { .cf-products__sub { display: none; } }
 .cf-products__link:hover { color: var(--cf-purple); }
 .cf-products__link--active { color: var(--cf-purple); font-weight: 600; border-bottom-color: var(--cf-purple); }
 
@@ -314,6 +324,7 @@ body { background: var(--cf-bg); font-family: "Inter", -apple-system, BlinkMacSy
 .ln .ln-bronze rect { fill: #f8e7d4; stroke: #c4874a; }
 .ln .ln-silver rect { fill: #eceff2; stroke: #8a939c; }
 .ln .ln-gold rect { fill: #fcf1c9; stroke: #c99a12; }
+.ln .ln-flink rect { fill: #efecff; stroke: #6047ff; }
 .ln .ln-t { font-size: 13px; font-weight: 600; text-anchor: middle; fill: #191924; }
 .ln .ln-s { font-size: 11px; text-anchor: middle; fill: #5b5a68; }
 .ln .ln-h { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-anchor: middle; fill: #5b5a68; }
@@ -324,13 +335,14 @@ body { background: var(--cf-bg); font-family: "Inter", -apple-system, BlinkMacSy
 .ln .ln-b circle { fill: #6047ff; }
 .ln .ln-b text { fill: #fff; font-size: 11px; font-weight: 700; text-anchor: middle; }
 .md-typeset .ln-figure figcaption { display: flex; gap: 24px; justify-content: center; font-size: 13px; color: var(--md-default-fg-color--light); margin-top: 8px; max-width: none; }
-.md-typeset .ln-key { display: inline-flex; align-items: center; gap: 8px; }
+.md-typeset .ln-key { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .md-typeset .ln-bk { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #6047ff; color: #fff; font-size: 11px; font-weight: 700; }
 .md-typeset .ln-dash { width: 28px; border-top: 2px dashed #d1453b; }
 [data-md-color-scheme="slate"] .ln .ln-src rect { fill: #24232b; stroke: #5b5a68; }
 [data-md-color-scheme="slate"] .ln .ln-bronze rect { fill: #3a2a1b; stroke: #c4874a; }
 [data-md-color-scheme="slate"] .ln .ln-silver rect { fill: #2a2e33; stroke: #8a939c; }
 [data-md-color-scheme="slate"] .ln .ln-gold rect { fill: #3a3215; stroke: #c99a12; }
+[data-md-color-scheme="slate"] .ln .ln-flink rect { fill: #262046; stroke: #8b7bff; }
 [data-md-color-scheme="slate"] .ln .ln-t { fill: #f2f2f5; }
 [data-md-color-scheme="slate"] .ln .ln-s, [data-md-color-scheme="slate"] .ln .ln-h, [data-md-color-scheme="slate"] .ln .ln-l { fill: #b4b3c0; }
 .md-typeset figure.ln-figure { display: block; width: 100%; max-width: none; }

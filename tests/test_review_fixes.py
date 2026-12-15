@@ -120,7 +120,7 @@ def test_schema_registry_secret_stays_at_its_url(env):
 
 
 def test_oracle_password_stays_at_its_address(env):
-    # the built-in default "oracle" is no secret
+    # without a password in the environment there is nothing to protect
     assert connections.candidate({"ORACLE_CONNECTION_STRING": "elsewhere:1521/PDB"}).ORACLE_CONNECTION_STRING == "elsewhere:1521/PDB"
     env(ORACLE_PASSWORD="real-secret", ORACLE_CONNECTION_STRING="ora.internal:1521/PDB")
     refused({"ORACLE_CONNECTION_STRING": "attacker.example:1521/PDB"}, "address of Oracle", "ORACLE_PASSWORD")
