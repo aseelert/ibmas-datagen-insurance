@@ -21,6 +21,7 @@ SITES = {
     "openshift": {"name": "Streaming via OpenShift", "family": True},
     "docker": {"name": "Streaming Local", "family": True},
     "datagen": {"name": "Insurance Bublex", "family": True},
+    "bublexwall": {"name": "Bublex Wall", "sub": "firewall sign-ins", "url": "https://aseelert.github.io/ibmas-bublex-wall/", "releases": True},
     "bublex": {"name": "Bublex", "sub": "notes for account teams", "url": "https://aseelert.github.io/bublex/", "releases": True},
 }
 if product not in SITES:
